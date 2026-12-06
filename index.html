@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>HL Assurance Concierge - POC Demo (Approach B)</title>
+<style>
+:root{
+  --wa-green:#008069; --wa-dark:#075E54; --wa-light:#25D366; --wa-out:#D9FDD3; --wa-bg:#EFEAE2; --wa-blue:#027EB5;
+  --ink:#111B21; --grey:#667781; --line:#E9EDEF;
+  --indigo:#1A1446; --purple:#6D28D9; --lp3:#F3EEFF; --teal:#0891B2; --amber:#D97706; --red:#DC2626; --green:#059669; --blue:#2563EB;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:#F4F5FA}
+button{font-family:inherit;cursor:pointer}
+/* top bar */
+.topbar{height:56px;background:var(--indigo);color:#fff;display:flex;align-items:center;gap:16px;padding:0 20px}
+.topbar .brand{font-weight:700;letter-spacing:.5px}
+.topbar .brand small{display:block;font-weight:400;font-size:11px;color:#C4B5FD;letter-spacing:1px}
+.topbar .sp{flex:1}
+.topbar label{font-size:12px;color:#DDD6FE}
+.topbar select,.topbar .tb{background:#2A2363;color:#fff;border:1px solid #4C43A0;border-radius:8px;padding:7px 10px;font-size:13px}
+.topbar .tb:hover{background:#3B3480}
+.pill{font-size:11px;padding:4px 9px;border-radius:20px;background:#6D28D9;color:#fff;letter-spacing:.5px}
+/* stage */
+.stage{display:flex;gap:28px;justify-content:center;align-items:flex-start;padding:22px 20px;height:calc(100% - 56px - 28px)}
+.foot{height:28px;font-size:11px;color:#8A8FA3;text-align:center}
+/* phone */
+.phone{width:390px;height:780px;max-height:calc(100vh - 120px);background:#111;border-radius:46px;padding:12px;box-shadow:0 20px 50px rgba(26,20,70,.25);flex:none}
+.screen{position:relative;width:100%;height:100%;border-radius:36px;overflow:hidden;background:var(--wa-bg);display:flex;flex-direction:column}
+.status{height:30px;background:var(--wa-green);color:#fff;font-size:12px;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-weight:600}
+.wa-head{background:var(--wa-green);color:#fff;display:flex;align-items:center;gap:10px;padding:6px 10px 10px}
+.wa-head .back{font-size:22px;opacity:.9}
+.avatar{width:38px;height:38px;border-radius:50%;background:#fff;color:var(--wa-green);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px}
+.wa-head .nm{font-weight:600;font-size:15.5px;display:flex;align-items:center;gap:5px}
+.verified{width:15px;height:15px;border-radius:50%;background:var(--wa-light);color:#fff;font-size:10px;display:inline-flex;align-items:center;justify-content:center}
+.wa-head .sub{font-size:12px;opacity:.85}
+.wa-head .icons{margin-left:auto;display:flex;gap:16px;font-size:16px;opacity:.9}
+.chat{flex:1;overflow-y:auto;padding:10px 10px 6px;background-color:var(--wa-bg);
+  background-image:radial-gradient(rgba(0,0,0,.035) 1px,transparent 1px);background-size:14px 14px}
+.daychip{align-self:center;background:#fff;color:var(--grey);font-size:11.5px;padding:4px 10px;border-radius:8px;margin:6px auto 10px;width:max-content;box-shadow:0 1px .5px rgba(0,0,0,.13)}
+.sysnote{background:#FFEECD;color:#54656F;font-size:11.5px;text-align:center;padding:6px 10px;border-radius:8px;margin:4px 18px 10px;line-height:1.35}
+.msg{display:flex;flex-direction:column;margin:3px 0;max-width:86%}
+.msg.in{align-self:flex-start;align-items:flex-start}
+.msg.out{align-self:flex-end;align-items:flex-end;margin-left:auto}
+.bubble{background:#fff;padding:7px 9px 6px;border-radius:8px;font-size:14.2px;line-height:1.38;box-shadow:0 1px .5px rgba(0,0,0,.13);position:relative;word-wrap:break-word}
+.msg.out .bubble{background:var(--wa-out)}
+.msg.in .bubble{border-top-left-radius:0}
+.msg.out .bubble{border-top-right-radius:0}
+.meta{font-size:10.5px;color:var(--grey);float:right;margin:6px 0 -3px 10px}
+.ticks{color:#53BDEB;margin-left:3px}
+.bubble b{font-weight:600}
+.bubble .hdr{font-weight:700;margin-bottom:3px}
+.bubble .ftr{font-size:12px;color:var(--grey);margin-top:4px}
+.btns{display:flex;flex-direction:column;gap:2px;margin-top:2px;width:100%}
+.btns button{background:#fff;border:none;color:var(--wa-blue);font-size:14px;padding:9px;border-radius:8px;box-shadow:0 1px .5px rgba(0,0,0,.13);font-weight:500}
+.btns button:disabled{color:#A9B4BA;cursor:default}
+.btns button.chosen{color:var(--wa-green);font-weight:700}
+.chat .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+.chat .chips button{background:#fff;border:1px solid #D1D7DB;color:var(--wa-green);border-radius:16px;padding:6px 11px;font-size:12.5px}
+.typing{display:inline-flex;gap:3px;padding:12px 12px}
+.typing span{width:7px;height:7px;background:#9AA5AC;border-radius:50%;animation:b 1.1s infinite}
+.typing span:nth-child(2){animation-delay:.15s}.typing span:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-4px);opacity:1}}
+/* cards */
+.cards{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 6px;max-width:330px;scroll-snap-type:x mandatory}
+.card{flex:none;width:230px;background:#fff;border-radius:10px;box-shadow:0 1px .5px rgba(0,0,0,.13);overflow:hidden;scroll-snap-align:start}
+.card .img{height:84px;display:flex;align-items:flex-end;padding:8px;color:#fff;font-weight:700;font-size:13px}
+.card .body{padding:8px 10px;font-size:13px;line-height:1.35}
+.card .price{font-weight:700;color:var(--wa-green);font-size:15px;margin-top:4px}
+.card .tag{display:inline-block;font-size:10.5px;background:#E7F8EF;color:#0B7A4B;border-radius:6px;padding:1px 6px;margin-top:4px}
+.card button{width:100%;border:none;border-top:1px solid var(--line);background:#fff;color:var(--wa-blue);padding:9px;font-size:14px;font-weight:500}
+.card button:disabled{color:#A9B4BA}
+.flt{background:#fff;border-radius:10px;box-shadow:0 1px .5px rgba(0,0,0,.13);margin:5px 0;width:300px;overflow:hidden}
+.flt .row{display:flex;justify-content:space-between;align-items:center;padding:9px 11px 4px;font-size:13px}
+.flt .t{font-size:17px;font-weight:700}
+.flt .air{font-size:11.5px;color:var(--grey);padding:0 11px 8px;display:flex;justify-content:space-between}
+.flt button{width:100%;border:none;border-top:1px solid var(--line);background:#fff;color:var(--wa-blue);padding:8px;font-size:14px;font-weight:500}
+.flt button:disabled{color:#A9B4BA}
+.itin{font-size:13.2px}
+.itin .ln{display:flex;gap:8px;padding:5px 0;border-bottom:1px dashed #E3E6E8}
+.itin .ln:last-child{border-bottom:none}
+.itin .ic{width:22px;text-align:center}
+.itin .tot{display:flex;justify-content:space-between;font-weight:700;padding-top:7px;font-size:14.5px}
+.stat{font-size:13.5px;line-height:1.7}
+.stat .s-ok{color:var(--green)} .stat .s-wait{color:var(--amber)} .stat .s-err{color:var(--red)}
+/* composer */
+.composer{display:flex;align-items:center;gap:6px;padding:6px 8px 14px;background:transparent}
+.composer .box{flex:1;background:#fff;border-radius:24px;display:flex;align-items:center;padding:0 12px;box-shadow:0 1px .5px rgba(0,0,0,.13)}
+.composer input{flex:1;border:none;outline:none;font-size:15px;padding:11px 6px;background:transparent}
+.composer .emo{color:var(--grey);font-size:18px}
+.composer .send{width:46px;height:46px;border-radius:50%;background:var(--wa-green);color:#fff;border:none;font-size:18px;display:flex;align-items:center;justify-content:center}
+/* sheets & webview */
+.overlay{position:absolute;inset:0;background:rgba(0,0,0,.35);display:none;z-index:20}
+.overlay.on{display:block}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:18px 18px 0 0;max-height:88%;display:flex;flex-direction:column;transform:translateY(100%);transition:transform .28s ease;z-index:21}
+.sheet.on{transform:translateY(0)}
+.sheet .sh-h{padding:14px 16px 10px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;font-weight:600}
+.sheet .sh-h .x{margin-left:auto;border:none;background:none;font-size:18px;color:var(--grey)}
+.sheet .sh-b{padding:14px 16px;overflow-y:auto}
+.fld{margin-bottom:12px}
+.fld label{display:block;font-size:12px;color:var(--grey);margin-bottom:4px}
+.fld input{width:100%;border:1px solid #D1D7DB;border-radius:8px;padding:10px;font-size:14.5px}
+.fld .hint{font-size:11px;color:var(--grey);margin-top:3px}
+.primary{width:100%;background:var(--wa-green);color:#fff;border:none;border-radius:22px;padding:12px;font-size:15px;font-weight:600}
+.consent{font-size:11.5px;color:var(--grey);display:flex;gap:8px;align-items:flex-start;margin:4px 0 14px}
+.webview{position:absolute;inset:0;background:#fff;z-index:30;transform:translateY(100%);transition:transform .3s ease;display:flex;flex-direction:column}
+.webview.on{transform:translateY(0)}
+.wv-bar{background:#F7F8FA;border-bottom:1px solid var(--line);padding:38px 12px 8px;display:flex;align-items:center;gap:10px;font-size:12.5px}
+.wv-bar .x{border:none;background:none;font-size:18px}
+.wv-bar .url{flex:1;text-align:center;color:#3B4A54}
+.wv-bar .url small{display:block;color:var(--grey);font-size:10.5px}
+.pay{padding:18px 18px;overflow-y:auto;flex:1}
+.pay .merchant{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.pay .mlogo{width:40px;height:40px;border-radius:10px;background:var(--indigo);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}
+.pay .amt{font-size:30px;font-weight:800;margin:6px 0 2px}
+.pay .testflag{display:inline-block;background:#FEF3C7;color:#92400E;font-size:11px;padding:3px 8px;border-radius:6px;margin-bottom:14px}
+.pay .paybtn{width:100%;background:var(--indigo);color:#fff;border:none;border-radius:10px;padding:14px;font-size:16px;font-weight:700;margin-top:6px}
+.pay .secure{font-size:11px;color:var(--grey);text-align:center;margin-top:10px}
+.spinner{width:44px;height:44px;border:4px solid #E5E7EB;border-top-color:var(--indigo);border-radius:50%;animation:spin 1s linear infinite;margin:30px auto 12px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.center{text-align:center}
+/* side panel */
+.panel{width:560px;height:780px;max-height:calc(100vh - 120px);background:#fff;border-radius:18px;box-shadow:0 10px 30px rgba(26,20,70,.12);display:flex;flex-direction:column;overflow:hidden}
+.panel .ph{padding:14px 18px 0;border-bottom:1px solid #ECEBF5}
+.panel .ph h2{margin:0;font-size:16px;color:var(--indigo)}
+.panel .ph p{margin:3px 0 10px;font-size:12px;color:#6B7280}
+.tabs{display:flex;gap:4px}
+.tabs button{border:none;background:none;padding:9px 12px;font-size:13px;color:#6B7280;border-bottom:3px solid transparent;font-weight:600}
+.tabs button.on{color:var(--purple);border-bottom-color:var(--purple)}
+.tabs .cnt{display:inline-block;min-width:18px;font-size:10.5px;background:#EEF;color:var(--purple);border-radius:9px;padding:1px 5px;margin-left:4px}
+.pb{flex:1;overflow-y:auto;padding:14px 18px;font-size:13px}
+.tr{display:flex;gap:10px;margin-bottom:10px;animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.tr .dot{width:10px;height:10px;border-radius:50%;margin-top:5px;flex:none}
+.tr .tm{font-size:11px;color:#9CA3AF;width:54px;flex:none;margin-top:2px}
+.tr .who{font-weight:700;font-size:12.5px}
+.tr .what{color:#374151}
+.tr pre{margin:4px 0 0;background:#F6F5FB;border-radius:6px;padding:6px 8px;font-size:11px;white-space:pre-wrap;color:#3B3480;font-family:ui-monospace,Menlo,Consolas,monospace}
+.empty{color:#9CA3AF;text-align:center;margin-top:40px}
+.states{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.states span{font-size:11px;padding:5px 9px;border-radius:14px;background:#F3F4F6;color:#9CA3AF;font-weight:600;letter-spacing:.3px}
+.states span.done{background:#ECFDF5;color:var(--green)}
+.states span.cur{background:var(--purple);color:#fff}
+.states span.warn{background:#FEF3C7;color:#92400E}
+table.items{width:100%;border-collapse:collapse;font-size:12.5px;margin-bottom:14px}
+table.items th{text-align:left;background:var(--indigo);color:#fff;padding:7px 8px;font-weight:600}
+table.items td{padding:7px 8px;border-bottom:1px solid #EEE}
+.badge{font-size:11px;padding:2px 8px;border-radius:10px;font-weight:700}
+.b-ok{background:#ECFDF5;color:var(--green)} .b-wait{background:#FEF3C7;color:#92400E} .b-new{background:#F3F4F6;color:#6B7280} .b-err{background:#FEE2E2;color:var(--red)}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:4px 10px;font-size:12.5px;margin-bottom:12px}
+.kv div:nth-child(odd){color:#6B7280}
+.ev{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid #F1F1F4;animation:fade .35s ease}
+.ev code{font-size:12px;color:var(--purple);font-weight:700}
+.ev .sync{margin-left:auto;font-size:11px;color:var(--green);white-space:nowrap}
+.alert{border-left:4px solid var(--red);background:#FEF2F2;border-radius:6px;padding:9px 11px;margin-bottom:10px;animation:fade .35s ease}
+.alert.ok{border-color:var(--green);background:#ECFDF5}
+.alert.warn{border-color:var(--amber);background:#FFFBEB}
+.alert b{display:block;margin-bottom:2px}
+.legend{font-size:11px;color:#6B7280;margin-top:8px}
+@media (max-width:980px){.panel{display:none}.stage{padding:10px}}
+@media (max-width:440px){.topbar{display:none}.foot{display:none}.stage{padding:0;height:100%}.phone{width:100%;height:100%;max-height:none;border-radius:0;padding:0;box-shadow:none}.screen{border-radius:0}}
+body.presenter .panel{display:none}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand">HL Assurance Concierge · Concept Demo by Adactin<small>APPROACH B · IN-APP BOOKING & PAYMENT · SYNTHETIC DATA · TEST MODE</small></div>
+  <div class="sp"></div>
+  <label for="scn">Scenario</label>
+  <select id="scn">
+    <option value="happy">Happy path</option>
+    <option value="slow">Hotel partner slow → fallback</option>
+    <option value="stuck">Payment stuck → watchdog</option>
+  </select>
+  <button class="tb" id="btnPresenter">Hide behind-the-scenes</button>
+  <button class="tb" id="btnReset">↺ Restart</button>
+</div>
+
+<div class="stage">
+  <div class="phone"><div class="screen" id="screen">
+    <div class="status"><span>9:41</span><span>▂▄▆ 5G ▮</span></div>
+    <div class="wa-head">
+      <span class="back">‹</span>
+      <div class="avatar">HL</div>
+      <div><div class="nm">HL Assurance Concierge <span class="verified">✓</span></div><div class="sub" id="presence">Business account</div></div>
+      <div class="icons"><span>⋮</span></div>
+    </div>
+    <div class="chat" id="chat"></div>
+    <div class="composer">
+      <div class="box"><span class="emo">☺</span><input id="inp" placeholder="Message" autocomplete="off"><span class="emo">📎</span></div>
+      <button class="send" id="send" aria-label="Send">➤</button>
+    </div>
+    <div class="overlay" id="overlay"></div>
+    <div class="sheet" id="sheet"><div class="sh-h"><span id="shTitle"></span><button class="x" id="shClose">✕</button></div><div class="sh-b" id="shBody"></div></div>
+    <div class="webview" id="webview">
+      <div class="wv-bar"><button class="x" id="wvClose">✕</button><div class="url">🔒 pay.gateway-sandbox.example<small>Secure hosted payment page</small></div><span>⋯</span></div>
+      <div class="pay" id="payBody"></div>
+    </div>
+  </div></div>
+
+  <aside class="panel">
+    <div class="ph">
+      <h2>Behind the scenes</h2>
+      <p>What the agents, order service and data pipeline are doing - live as the traveller chats.</p>
+      <div class="tabs" id="tabs">
+        <button data-t="trace" class="on">Agent trace<span class="cnt" id="c-trace">0</span></button>
+        <button data-t="order">Order & status</button>
+        <button data-t="crm">BI / CRM feed<span class="cnt" id="c-crm">0</span></button>
+        <button data-t="ops">Ops alerts<span class="cnt" id="c-ops">0</span></button>
+      </div>
+    </div>
+    <div class="pb" id="p-trace"><div class="empty">Start chatting on the phone to see the agents at work.</div></div>
+    <div class="pb" id="p-order" style="display:none"></div>
+    <div class="pb" id="p-crm" style="display:none"><div class="empty">Events streamed to BI / CRM will appear here.</div></div>
+    <div class="pb" id="p-ops" style="display:none"><div class="empty">Health monitor: all partners healthy.<br>Alerts raised by the resilience layer and watchdog appear here.</div></div>
+  </aside>
+</div>
+<div class="foot">Concept demo prepared by Adactin - not a live service. WhatsApp-style interface for illustration only, not affiliated with Meta or WhatsApp. All travellers, prices, partners and bookings are fictional; nothing you type is sent or stored - please don't enter real personal or card details.</div>
+
+<script>
+/* ============ config & mock data ============ */
+const BRAND = 'HL Assurance';
+const TRAVELLER = { first: 'Rachel', last: 'Tan', dob: '14/06/1990', email: 'rachel.tan@example.com', mobile: '+65 9123 4567', passport: 'K1234567X' };
+const DEST = {
+  tokyo:   { city: 'Tokyo', code: 'TYO', ap: 'NRT', area: 'Shinjuku', cur: 'SGD', grad: ['#7C3AED','#DB2777'] },
+  osaka:   { city: 'Osaka', code: 'KIX', ap: 'KIX', area: 'Namba', grad: ['#0EA5E9','#6366F1'] },
+  seoul:   { city: 'Seoul', code: 'ICN', ap: 'ICN', area: 'Myeongdong', grad: ['#059669','#0EA5E9'] },
+  bangkok: { city: 'Bangkok', code: 'BKK', ap: 'BKK', area: 'Sukhumvit', grad: ['#D97706','#DC2626'] },
+  bali:    { city: 'Bali', code: 'DPS', ap: 'DPS', area: 'Seminyak', grad: ['#16A34A','#0891B2'] },
+  sydney:  { city: 'Sydney', code: 'SYD', ap: 'SYD', area: 'Circular Quay', grad: ['#2563EB','#0891B2'] },
+  london:  { city: 'London', code: 'LHR', ap: 'LHR', area: 'Covent Garden', grad: ['#334155','#6D28D9'] },
+};
+const MONTHS = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+const MNAME = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fmt = n => 'SGD ' + n.toLocaleString('en-SG');
+
+function flightsFor(d) {
+  return [
+    { id: 'F1', air: 'Merlion Air', no: 'MA 632', dep: '08:15', arr: '16:05', dur: '6h 50m', stops: 'Direct', ret: 'MA 633 · 17:30 → 23:40', price: 612, tag: 'Best overall' },
+    { id: 'F2', air: 'Sakura Pacific', no: 'SP 012', dep: '23:55', arr: '07:45+1', dur: '6h 50m', stops: 'Direct · overnight', ret: 'SP 011 · 11:00 → 17:25', price: 548, tag: 'Cheapest direct' },
+    { id: 'F3', air: 'Straits Jet', no: 'SJ 898', dep: '10:40', arr: '21:15', dur: '9h 35m', stops: '1 stop', ret: 'SJ 899 · 09:20 → 18:55', price: 455, tag: 'Lowest price' },
+  ].map(f => ({ ...f, from: 'SIN', to: d.ap }));
+}
+function hotelsFor(d) {
+  return [
+    { id: 'H1', name: `${d.area} Garden Hotel`, stars: '★★★★', note: `5 min walk to ${d.area} station · free cancellation`, nightly: 210, tag: 'Top rated' },
+    { id: 'H2', name: `${d.area} Central Inn`, stars: '★★★', note: 'Compact rooms · breakfast included', nightly: 145, tag: 'Best value' },
+    { id: 'H3', name: `Park Tower Residences ${d.city}`, stars: '★★★★★', note: 'City views · spa · late checkout', nightly: 420, tag: 'Luxury' },
+  ];
+}
+function diningFor(d, cuisine) {
+  const c = cuisine || 'local';
+  const names = { sushi: ['Sushi Kaze', 'Tsukiji Hana', 'Kaiten Masa'], ramen: ['Menya Kogane', 'Ramen Hikari', 'Tonkotsu Den'], italian: ['Trattoria Luce', 'Osteria Nove', 'Pasta Vera'], thai: ['Baan Saeng', 'Krua Lek', 'Siam Spice'], korean: ['Hanok Table', 'Seoul Ember', 'Bap & Co'], local: ['Kitchen Hikari', 'Market Table', 'Lantern House'] }[c] || ['Kitchen Hikari', 'Market Table', 'Lantern House'];
+  return [
+    { id: 'D1', name: names[0], note: `${cap(c)} · ${d.area} · 4.8 ★`, deposit: 30, tag: 'Guest favourite' },
+    { id: 'D2', name: names[1], note: `${cap(c)} · 6 min from hotel · 4.6 ★`, deposit: 0, tag: 'No deposit' },
+    { id: 'D3', name: names[2], note: `${cap(c)} · casual · 4.5 ★`, deposit: 0, tag: 'Casual' },
+  ];
+}
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+/* ============ state ============ */
+let S;
+function freshState() {
+  return { step: 'consent', trip: null, sel: {}, order: null, scenario: document.getElementById('scn').value, t0: Date.now(), busy: false, run: (S ? S.run + 1 : 1) };
+}
+
+/* ============ helpers ============ */
+const $ = id => document.getElementById(id);
+const chat = $('chat');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const now = () => new Date().toLocaleTimeString('en-SG', { hour: '2-digit', minute: '2-digit' });
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+function scroll() { chat.scrollTop = chat.scrollHeight + 999; }
+function alive(run) { return run === S.run; }
+
+function userMsg(text) {
+  const m = el('div', 'msg out');
+  m.appendChild(el('div', 'bubble', `${esc(text)}<span class="meta">${now()}<span class="ticks">✓✓</span></span>`));
+  chat.appendChild(m); scroll();
+}
+function esc(t) { return t.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); }
+async function typing(ms = 900) {
+  const run = S.run;
+  $('presence').textContent = 'typing…';
+  const t = el('div', 'msg in'); t.appendChild(el('div', 'bubble typing', '<span></span><span></span><span></span>'));
+  chat.appendChild(t); scroll();
+  await sleep(ms); t.remove();
+  $('presence').textContent = 'Business account';
+  return alive(run);
+}
+function botMsg(html, buttons) {
+  const m = el('div', 'msg in');
+  m.appendChild(el('div', 'bubble', `${html}<span class="meta">${now()}</span>`));
+  if (buttons && buttons.length) {
+    const b = el('div', 'btns');
+    buttons.forEach(bt => {
+      const x = el('button', null, bt.label);
+      x.onclick = () => { if (S.busy) return; b.querySelectorAll('button').forEach(y => y.disabled = true); x.classList.add('chosen'); x.disabled = true; bt.on(); };
+      b.appendChild(x);
+    });
+    m.appendChild(b);
+  }
+  chat.appendChild(m); scroll(); return m;
+}
+function chips(list) {
+  const c = el('div', 'chips');
+  list.forEach(t => { const b = el('button', null, t); b.onclick = () => { c.remove(); handleText(t); }; c.appendChild(b); });
+  chat.appendChild(c); scroll();
+}
+function sys(html) { chat.appendChild(el('div', 'sysnote', html)); scroll(); }
+
+/* ---- panel ---- */
+const COLORS = { 'Intent agent': '#6D28D9', 'Flight agent': '#2563EB', 'Hotel agent': '#0891B2', 'Dining agent': '#D97706', 'Booking & pay agent': '#059669', 'Status agent': '#1A1446', 'Guardrail': '#DC2626', 'Resilience layer': '#DC2626', 'Watchdog': '#2563EB', 'Order service': '#059669', 'WhatsApp gateway': '#25D366' };
+const counts = { trace: 0, crm: 0, ops: 0 };
+function elapsed() { const s = Math.round((Date.now() - S.t0) / 1000); return `+${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
+function clearEmpty(p) { const e = p.querySelector('.empty'); if (e) e.remove(); }
+function trace(who, what, detail) {
+  const p = $('p-trace'); clearEmpty(p);
+  const r = el('div', 'tr');
+  r.innerHTML = `<div class="tm">${elapsed()}</div><div class="dot" style="background:${COLORS[who] || '#999'}"></div><div style="flex:1"><div class="who" style="color:${COLORS[who] || '#333'}">${who}</div><div class="what">${what}</div>${detail ? `<pre>${detail}</pre>` : ''}</div>`;
+  p.appendChild(r); p.scrollTop = p.scrollHeight; bump('trace');
+}
+function crm(evt, detail) {
+  const p = $('p-crm'); clearEmpty(p);
+  const r = el('div', 'ev');
+  r.innerHTML = `<div class="tm" style="font-size:11px;color:#9CA3AF;width:44px">${elapsed()}</div><div><code>${evt}</code><div style="color:#6B7280;font-size:12px">${detail || ''}</div></div><div class="sync">✓ synced to BI / CRM</div>`;
+  p.appendChild(r); p.scrollTop = p.scrollHeight; bump('crm');
+}
+function ops(kind, title, detail) {
+  const p = $('p-ops'); clearEmpty(p);
+  const r = el('div', 'alert ' + kind);
+  r.innerHTML = `<b>${title}</b><div style="font-size:12px;color:#4B5563">${detail}</div><div style="font-size:11px;color:#9CA3AF;margin-top:3px">${elapsed()} · sent to on-call channel</div>`;
+  p.appendChild(r); p.scrollTop = p.scrollHeight; bump('ops');
+}
+function bump(k) { counts[k]++; const c = $('c-' + k); if (c) c.textContent = counts[k]; }
+const ORDER_STATES = ['CREATED', 'AWAITING_DETAILS', 'PAYMENT_PENDING', 'PAID', 'BOOKING', 'CONFIRMED'];
+function renderOrder() {
+  const p = $('p-order'); const o = S.order;
+  if (!o) { p.innerHTML = '<div class="empty">An order is created once the traveller confirms their selection.</div>'; return; }
+  const idx = ORDER_STATES.indexOf(o.state);
+  const st = ORDER_STATES.map((s, i) => `<span class="${i < idx ? 'done' : i === idx ? (o.warn ? 'warn' : 'cur') : ''}">${s}</span>`).join('');
+  const rows = o.items.map(it => `<tr><td>${it.icon} ${it.label}</td><td>${it.supplier}</td><td>${it.ref || '-'}</td><td><span class="badge ${it.st === 'CONFIRMED' ? 'b-ok' : it.st === 'PENDING' || it.st === 'BOOKING' || it.st === 'RETRYING' ? 'b-wait' : it.st === 'FAILED' ? 'b-err' : 'b-new'}">${it.st}</span></td></tr>`).join('');
+  p.innerHTML = `<div class="kv"><div>Order ID</div><div><b>${o.id}</b></div><div>Customer</div><div>${TRAVELLER.first} ${TRAVELLER.last} (synthetic) · ${TRAVELLER.mobile.replace(/\d{4}$/, '••••')}</div><div>Approach</div><div>B - in-app booking & payment</div><div>Payment</div><div>${o.pay || 'not started'}</div><div>Total</div><div><b>${fmt(o.total)}</b></div></div>
+  <div class="states">${st}</div>
+  <table class="items"><tr><th>Item</th><th>Supplier (sandbox)</th><th>Reference</th><th>Status</th></tr>${rows}</table>
+  <div class="legend">Order state is owned by the app (Approach B). Every change is written to the order & event store, then streamed to BI / CRM.</div>`;
+}
+function setState(s, warn) { S.order.state = s; S.order.warn = !!warn; renderOrder(); }
+
+/* ============ conversation ============ */
+async function start() {
+  const run = S.run;
+  chat.innerHTML = '';
+  chat.appendChild(el('div', 'daychip', 'TODAY'));
+  sys('🔒 Messages are end-to-end encrypted. This business uses a secure service from Meta to manage this chat. <u>Learn more</u>');
+  userMsg('Hi');
+  trace('WhatsApp gateway', 'Inbound message received; signature verified; session created', 'wa_id: 65912••••67  session: s-' + Math.random().toString(36).slice(2, 8));
+  crm('conversation.started', 'Channel WhatsApp · customer matched by verified mobile number');
+  if (!await typing(900)) return;
+  botMsg(`Hi ${TRAVELLER.first} 👋 I'm your <b>${BRAND} travel concierge</b>.<br><br>I can find and book <b>flights, hotels and restaurant tables</b> for you, right here in WhatsApp.<br><br>Before we start: we'll use your details only to plan and book this trip, as described in our privacy notice. I can't give insurance advice in this chat.`,
+    [{ label: 'I agree, let\'s go', on: () => consent(true) }, { label: 'Read privacy notice', on: () => consent(false) }]);
+  S.step = 'consent';
+}
+async function consent(ok) {
+  const run = S.run;
+  userMsg(ok ? 'I agree, let\'s go' : 'Read privacy notice');
+  if (!ok) {
+    if (!await typing(600)) return;
+    botMsg(`<b>Privacy notice (summary)</b><br>• We collect your trip preferences and the traveller details needed to book.<br>• Card details are entered only on our payment provider's secure page.<br>• Data is stored in Singapore and handled under the PDPA.<br>• You can ask us to delete your data at any time.`, [{ label: 'I agree, let\'s go', on: () => consent(true) }]);
+    return;
+  }
+  trace('Guardrail', 'Consent captured (PDPA) - purpose: trip planning & booking', 'consent: granted  version: pn-2026-11');
+  crm('consent.granted', 'Purpose: travel booking · notice v2026-11');
+  if (!await typing(700)) return;
+  botMsg('Great! Tell me about your trip in your own words - where, when, and what you need.<br><br><i>For example: "Return flight Singapore to Tokyo 12-16 March, hotel near Shinjuku and a sushi dinner on the 13th"</i>');
+  chips(['Return flight Singapore to Tokyo 12-16 March, hotel near Shinjuku and a sushi dinner on the 13th', 'Weekend in Bangkok next month with a hotel', 'Do I need travel insurance?']);
+  S.step = 'await_request';
+}
+
+function parse(text) {
+  const t = text.toLowerCase();
+  const key = Object.keys(DEST).find(k => t.includes(k));
+  const r = { destKey: key || null };
+  let m = t.match(/(\d{1,2})\s*(?:-|–|to)\s*(\d{1,2})\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*/);
+  if (m) { r.d1 = +m[1]; r.d2 = +m[2]; r.mon = MONTHS.indexOf(m[3]); }
+  const dn = t.match(/(?:dinner|lunch|table|restaurant)[^0-9]{0,25}(\d{1,2})(?:st|nd|rd|th)?/);
+  if (dn) r.dineDay = +dn[1];
+  r.cuisine = ['sushi', 'ramen', 'italian', 'thai', 'korean'].find(c => t.includes(c)) || null;
+  r.wantFlight = !/only (a )?hotel|just (a )?hotel|no flight|only (a )?(table|restaurant|dinner)/.test(t);
+  r.wantHotel = /hotel|stay|night|accommodation/.test(t);
+  r.wantDine = /dinner|lunch|restaurant|table|eat|sushi|ramen|food/.test(t);
+  if (!r.wantFlight && !r.wantHotel && !r.wantDine) { r.wantFlight = r.wantHotel = r.wantDine = true; r.assumed = true; }
+  if (/weekend/.test(t) && !m) { r.weekend = true; }
+  return r;
+}
+
+async function handleText(text) {
+  if (!text.trim() || S.busy) return;
+  userMsg(text);
+  const t = text.toLowerCase();
+  const run = S.run;
+  // guardrails first
+  if (/diabet|asthma|pregnan|cancer|heart|medical|condition|medication|surgery|illness|disease/.test(t)) {
+    trace('Guardrail', 'Health information detected → redacted before storage; not passed to booking agents', 'pii.health: REDACTED  stored_text: "[health info removed]"');
+    crm('guardrail.health_info_redacted', 'No health data stored or shared');
+    if (!await typing(700)) return;
+    botMsg('Thanks for letting me know. For your privacy, I don\'t need any health details to book your trip, so I haven\'t stored that information. 🙏<br><br>If you need special assistance (e.g. wheelchair or seating), just tell me the assistance needed and I\'ll request it with the airline.');
+    return;
+  }
+  if (/insur|cover|policy|claim|premium/.test(t)) {
+    trace('Guardrail', 'Scope fence: insurance advice request → not answered by AI; routed to licensed channel', 'intent: insurance_advice  action: handoff_to_adviser');
+    crm('handoff.insurance_enquiry', 'Routed to licensed adviser queue (no AI advice given)');
+    if (!await typing(800)) return;
+    botMsg(`I'm not able to give insurance advice in this chat. A licensed ${BRAND} adviser can help you with travel cover questions.`, [{ label: 'Contact an adviser', on: () => { userMsg('Contact an adviser'); typing(500).then(ok => ok && botMsg('An adviser will reach out on this number within one business day. Meanwhile, shall we keep planning your trip? ✈️')); } }]);
+    return;
+  }
+  if (/^(reset|start over|restart)$/.test(t)) { return reset(); }
+
+  switch (S.step) {
+    case 'consent': return consent(true);
+    case 'await_request': case 'done': return planTrip(text);
+    case 'await_dates': return gotDates(text);
+    case 'flights': case 'hotels': case 'dining': {
+      const n = parseInt(t, 10);
+      if (n >= 1 && n <= 3) return pickByIndex(n - 1);
+      if (!await typing(500)) return;
+      botMsg('Please tap one of the options above, or reply with 1, 2 or 3. You can also type "start over".');
+      return;
+    }
+    default:
+      if (!await typing(500)) return;
+      botMsg('Got it 👍 Please use the buttons above to continue, or type "start over".');
+  }
+}
+
+async function planTrip(text) {
+  const run = S.run;
+  const prev = S.trip;
+  const r = parse(text);
+  if (prev && !prev.destKey && r.destKey && S.step === 'await_request') {
+    r.wantHotel = prev.wantHotel || r.wantHotel; r.wantDine = prev.wantDine || r.wantDine; r.cuisine = r.cuisine || prev.cuisine;
+    if (r.d1 == null && prev.d1 != null) { r.d1 = prev.d1; r.d2 = prev.d2; r.mon = prev.mon; }
+    if (!r.dineDay) r.dineDay = prev.dineDay;
+  }
+  S.trip = r;
+  trace('Intent agent', 'Classified intent and extracted trip entities', JSON.stringify({ intent: 'plan_trip', origin: 'SIN', destination: r.destKey ? DEST[r.destKey].code : null, depart: r.d1 ? `${r.d1} ${MNAME[r.mon]}` : null, return: r.d2 ? `${r.d2} ${MNAME[r.mon]}` : null, hotel: r.wantHotel ? (r.destKey ? DEST[r.destKey].area : 'tbc') : false, dining: r.wantDine ? (r.cuisine || 'any') : false, travellers: '1 adult (default)' }, null, 1));
+  crm('trip.intent_captured', `Destination ${r.destKey ? DEST[r.destKey].city : 'tbc'} · ${[r.wantFlight && 'flight', r.wantHotel && 'hotel', r.wantDine && 'dining'].filter(Boolean).join(' + ')}`);
+  if (!r.destKey) {
+    if (!await typing(700)) return;
+    botMsg('Where would you like to go?');
+    chips(['Tokyo', 'Seoul', 'Bangkok', 'Bali']);
+    S.step = 'await_request';
+    return;
+  }
+  if (r.d1 == null) {
+    if (!await typing(700)) return;
+    botMsg(`${DEST[r.destKey].city} - lovely choice! 😊 Which dates work for you?`);
+    chips(['12-16 Mar', '19-23 Mar', '2-6 Apr']);
+    S.step = 'await_dates';
+    return;
+  }
+  return confirmPax();
+}
+async function gotDates(text) {
+  const m = text.toLowerCase().match(/(\d{1,2})\s*(?:-|–|to)\s*(\d{1,2})\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/);
+  if (!m) { if (!await typing(500)) return; botMsg('Sorry, I didn\'t catch the dates. Try something like "12-16 Mar".'); return; }
+  Object.assign(S.trip, { d1: +m[1], d2: +m[2], mon: MONTHS.indexOf(m[3]) });
+  trace('Intent agent', 'Missing slot filled: travel dates', `depart: ${m[1]} ${MNAME[S.trip.mon]}  return: ${m[2]} ${MNAME[S.trip.mon]}`);
+  return confirmPax();
+}
+async function confirmPax() {
+  const r = S.trip, d = DEST[r.destKey];
+  r.nights = Math.max(1, r.d2 - r.d1);
+  if (!r.dineDay || r.dineDay < r.d1 || r.dineDay >= r.d2) r.dineDay = Math.min(r.d1 + 1, r.d2 - 1) || r.d1;
+  if (!await typing(800)) return;
+  botMsg(`Here's what I have:<br><br>✈️ Singapore → ${d.city}, <b>${r.d1}-${r.d2} ${MNAME[r.mon]}</b> (return)${r.wantHotel ? `<br>🏨 Hotel near <b>${d.area}</b>, ${r.nights} nights` : ''}${r.wantDine ? `<br>🍽️ ${r.cuisine ? cap(r.cuisine) + ' ' : ''}dinner on <b>${r.dineDay} ${MNAME[r.mon]}</b>` : ''}<br>👤 Just you travelling?`,
+    [{ label: 'Yes, just me', on: () => searchAll() }, { label: 'Change something', on: () => { userMsg('Change something'); typing(500).then(ok => { if (ok) { botMsg('No problem - tell me what you\'d like instead.'); S.step = 'await_request'; } }); } }]);
+  S.step = 'pax';
+}
+
+async function searchAll() {
+  userMsg('Yes, just me');
+  const run = S.run, r = S.trip, d = DEST[r.destKey];
+  trace('Intent agent', 'Plan created → routing to specialist agents in parallel', `tasks: [${[r.wantFlight && 'flight', r.wantHotel && 'hotel', r.wantDine && 'dining'].filter(Boolean).join(', ')}]`);
+  if (!await typing(500)) return;
+  botMsg('Searching our travel partners for you now… ⏳');
+  if (r.wantFlight) trace('Flight agent', 'search_flights() via resilience layer → supplier sandbox', `SIN→${d.ap}  ${r.d1}-${r.d2} ${MNAME[r.mon]}  adults:1  timeout: 8s`);
+  if (r.wantHotel) trace('Hotel agent', 'search_hotels() via resilience layer → supplier sandbox', `area: ${d.area}  nights: ${r.nights}  timeout: 8s`);
+  if (r.wantDine) trace('Dining agent', 'search_restaurants() + check_slots() (mock reservation API)', `cuisine: ${r.cuisine || 'any'}  date: ${r.dineDay} ${MNAME[r.mon]}  party: 1`);
+  await sleep(1300); if (!alive(run)) return;
+  if (r.wantFlight) trace('Flight agent', '3 offers returned · ranked by price, duration, timing', 'latency: 1.2s  offers: 3  ranked: [F1, F2, F3]');
+  crm('offers.presented', 'Grounded offers only - prices from supplier responses');
+  if (r.wantFlight) return showFlights();
+  if (r.wantHotel) return showHotels();
+  return showDining();
+}
+
+async function showFlights() {
+  S.step = 'flights';
+  const r = S.trip, d = DEST[r.destKey];
+  if (!await typing(700)) return;
+  botMsg(`<b>✈️ Flights · Singapore ⇄ ${d.city}</b><br>${r.d1} ${MNAME[r.mon]} out · ${r.d2} ${MNAME[r.mon]} back · 1 adult · economy`);
+  const fl = flightsFor(d); S.opts = fl;
+  const wrap = el('div', 'msg in');
+  fl.forEach((f, i) => {
+    const c = el('div', 'flt');
+    c.innerHTML = `<div class="row"><div><div class="t">${f.dep} → ${f.arr}</div><div style="font-size:11.5px;color:#667781">SIN → ${f.to} · ${f.dur} · ${f.stops}</div></div><div style="text-align:right"><div style="font-weight:700;color:#008069;font-size:15px">${fmt(f.price)}</div><div style="font-size:10.5px;color:#667781">return, per adult</div></div></div><div class="air"><span>${f.air} ${f.no}</span><span>${f.tag}</span></div><div class="air" style="padding-top:0"><span>Return: ${f.ret}</span></div>`;
+    const b = el('button', null, `Select option ${i + 1}`);
+    b.onclick = () => { wrap.querySelectorAll('button').forEach(x => x.disabled = true); b.textContent = '✓ Selected'; pickFlight(f); };
+    c.appendChild(b); wrap.appendChild(c);
+  });
+  chat.appendChild(wrap); scroll();
+}
+async function pickFlight(f) {
+  S.sel.flight = f; userMsg(`Option: ${f.air} ${f.no} (${fmt(f.price)})`);
+  trace('Flight agent', 'Offer selected and held for pricing confirmation', `offer: ${f.id}  ${f.no}  price_check: OK`);
+  crm('selection.flight', `${f.air} ${f.no} · ${fmt(f.price)}`);
+  if (S.trip.wantHotel) return showHotels();
+  if (S.trip.wantDine) return showDining();
+  return summary();
+}
+async function showHotels() {
+  S.step = 'hotels';
+  const r = S.trip, d = DEST[r.destKey];
+  trace('Hotel agent', '3 hotels returned · ranked by distance to ' + d.area + ', rating, price', 'latency: 1.6s  results: 3');
+  if (!await typing(800)) return;
+  botMsg(`<b>🏨 Hotels near ${d.area}</b> · ${r.nights} nights · swipe to compare →`);
+  const hs = hotelsFor(d); S.opts = hs;
+  const wrap = el('div', 'msg in'); const cs = el('div', 'cards');
+  hs.forEach((h, i) => {
+    const c = el('div', 'card');
+    c.innerHTML = `<div class="img" style="background:linear-gradient(135deg,${d.grad[0]},${d.grad[1]})">${h.stars}</div><div class="body"><b>${h.name}</b><br><span style="color:#667781">${h.note}</span><div class="price">${fmt(h.nightly)} <span style="font-size:11px;color:#667781;font-weight:400">/ night · ${fmt(h.nightly * r.nights)} total</span></div><span class="tag">${h.tag}</span></div>`;
+    const b = el('button', null, 'Choose this hotel');
+    b.onclick = () => { cs.querySelectorAll('button').forEach(x => x.disabled = true); b.textContent = '✓ Chosen'; pickHotel(h); };
+    c.appendChild(b); cs.appendChild(c);
+  });
+  wrap.appendChild(cs); chat.appendChild(wrap); scroll();
+}
+async function pickHotel(h) {
+  S.sel.hotel = h; userMsg(`${h.name} (${fmt(h.nightly)}/night)`);
+  trace('Hotel agent', 'Rate selected and re-checked for availability', `hotel: ${h.id}  nights: ${S.trip.nights}  total: ${fmt(h.nightly * S.trip.nights)}`);
+  crm('selection.hotel', `${h.name} · ${S.trip.nights} nights`);
+  if (S.trip.wantDine) return showDining();
+  return summary();
+}
+async function showDining() {
+  S.step = 'dining';
+  const r = S.trip, d = DEST[r.destKey];
+  trace('Dining agent', 'Restaurants and open slots returned (mock reservation service)', 'results: 3  slots: 18:00, 19:30, 21:00');
+  if (!await typing(800)) return;
+  botMsg(`<b>🍽️ ${r.cuisine ? cap(r.cuisine) : 'Dinner'} on ${r.dineDay} ${MNAME[r.mon]}</b> · table for 1`);
+  const ds = diningFor(d, r.cuisine); S.opts = ds;
+  const wrap = el('div', 'msg in'); const cs = el('div', 'cards');
+  ds.forEach(x => {
+    const c = el('div', 'card');
+    c.innerHTML = `<div class="img" style="background:linear-gradient(135deg,#B45309,#7C2D12)">${x.name}</div><div class="body"><span style="color:#667781">${x.note}</span><div class="price" style="font-size:13px">${x.deposit ? 'Deposit ' + fmt(x.deposit) + ' (deducted from bill)' : 'Free reservation'}</div><span class="tag">${x.tag}</span></div>`;
+    const b = el('button', null, 'Reserve here');
+    b.onclick = () => { cs.querySelectorAll('button').forEach(y => y.disabled = true); b.textContent = '✓ Chosen'; pickDining(x); };
+    c.appendChild(b); cs.appendChild(c);
+  });
+  wrap.appendChild(cs); chat.appendChild(wrap); scroll();
+}
+async function pickDining(x) {
+  S.sel.dining = x; userMsg(`Reserve ${x.name}`);
+  S.step = 'dining_time';
+  if (!await typing(500)) return;
+  botMsg('What time would you like?', ['18:00', '19:30', '21:00'].map(tm => ({ label: tm, on: () => { userMsg(tm); x.time = tm; trace('Dining agent', 'Slot held for 15 minutes', `${x.name}  ${S.trip.dineDay} ${MNAME[S.trip.mon]}  ${tm}  party: 1`); crm('selection.dining', `${x.name} · ${tm}`); summary(); } })));
+}
+function pickByIndex(i) {
+  const map = { flights: pickFlight, hotels: pickHotel, dining: pickDining };
+  const f = map[S.step]; if (!f || !S.opts[i]) return;
+  chat.querySelectorAll('.flt button, .card button').forEach(b => b.disabled = true);
+  f(S.opts[i]);
+}
+
+function totals() {
+  const r = S.trip, s = S.sel;
+  const f = s.flight ? s.flight.price : 0, h = s.hotel ? s.hotel.nightly * r.nights : 0, dd = s.dining ? s.dining.deposit : 0;
+  return { f, h, dd, total: f + h + dd };
+}
+async function summary() {
+  S.step = 'summary';
+  const r = S.trip, s = S.sel, d = DEST[r.destKey], t = totals();
+  if (!await typing(900)) return;
+  let html = `<div class="hdr">🧳 Your ${d.city} trip</div><div class="itin">`;
+  if (s.flight) html += `<div class="ln"><div class="ic">✈️</div><div style="flex:1">${s.flight.air} ${s.flight.no}<br><span style="color:#667781">${r.d1}-${r.d2} ${MNAME[r.mon]} · return</span></div><div>${fmt(t.f)}</div></div>`;
+  if (s.hotel) html += `<div class="ln"><div class="ic">🏨</div><div style="flex:1">${s.hotel.name}<br><span style="color:#667781">${r.nights} nights</span></div><div>${fmt(t.h)}</div></div>`;
+  if (s.dining) html += `<div class="ln"><div class="ic">🍽️</div><div style="flex:1">${s.dining.name}<br><span style="color:#667781">${r.dineDay} ${MNAME[r.mon]} · ${s.dining.time}</span></div><div>${t.dd ? fmt(t.dd) : 'Free'}</div></div>`;
+  html += `<div class="tot"><span>Total</span><span>${fmt(t.total)}</span></div></div><div class="ftr">Prices confirmed with suppliers just now · held for 15 min</div>`;
+  botMsg(html, [{ label: 'Confirm & add traveller details', on: () => { userMsg('Confirm & add traveller details'); createOrder(); } }, { label: 'Start over', on: () => reset() }]);
+}
+
+async function createOrder() {
+  const t = totals();
+  S.order = { id: 'HLC-' + new Date().getFullYear() + '-' + Math.floor(1000 + Math.random() * 9000), state: 'CREATED', total: t.total, items: [] };
+  if (S.sel.flight) S.order.items.push({ key: 'flight', icon: '✈️', label: `${S.sel.flight.no} SIN⇄${S.sel.flight.to}`, supplier: 'Flight supplier A', st: 'NEW' });
+  if (S.sel.hotel) S.order.items.push({ key: 'hotel', icon: '🏨', label: S.sel.hotel.name, supplier: 'Hotel supplier A', st: 'NEW' });
+  if (S.sel.dining) S.order.items.push({ key: 'dining', icon: '🍽️', label: `${S.sel.dining.name} ${S.sel.dining.time}`, supplier: 'Reservation svc (mock)', st: 'NEW' });
+  trace('Booking & pay agent', 'create_order() → order service', `order: ${S.order.id}  items: ${S.order.items.length}  total: ${fmt(t.total)}  idempotency_key: ik-${Math.random().toString(36).slice(2, 10)}`);
+  crm('order.created', `${S.order.id} · ${fmt(t.total)}`);
+  renderOrder(); setState('AWAITING_DETAILS');
+  S.step = 'details';
+  if (!await typing(600)) return;
+  botMsg('Almost there! Please confirm the traveller details for the booking.', [{ label: 'Open traveller form', on: () => openForm() }]);
+}
+function openSheet(title, html) { $('shTitle').innerHTML = title; $('shBody').innerHTML = html; $('overlay').classList.add('on'); $('sheet').classList.add('on'); }
+function closeSheet() { $('overlay').classList.remove('on'); $('sheet').classList.remove('on'); }
+function openForm() {
+  userMsg('Open traveller form');
+  openSheet('<span style="color:#008069">▣</span> Traveller details', `
+    <div style="font-size:12.5px;color:#667781;margin-bottom:12px">Prefilled from your ${BRAND} profile where available. Please check carefully - names must match your passport.</div>
+    <div class="fld"><label>Given name(s)</label><input readonly value="${TRAVELLER.first}"></div>
+    <div class="fld"><label>Surname</label><input readonly value="${TRAVELLER.last}"></div>
+    <div class="fld"><label>Date of birth</label><input readonly value="${TRAVELLER.dob}"></div>
+    <div class="fld"><label>Passport number</label><input readonly value="${TRAVELLER.passport}"><div class="hint">Encrypted and shared only with the airline. Not visible in chat.</div></div>
+    <div class="fld"><label>Email for e-tickets</label><input readonly value="${TRAVELLER.email}"></div>
+    <div class="consent"><input type="checkbox" checked> <span>I confirm these details are correct and agree to them being shared with the airline, hotel and restaurant to complete my booking.</span></div>
+    <button class="primary" id="formSubmit">Submit</button>`);
+  $('formSubmit').onclick = submitForm;
+}
+async function submitForm() {
+  closeSheet();
+  const m = el('div', 'msg out'); m.appendChild(el('div', 'bubble', `<b>Traveller details</b><br><span style="color:#667781">Rachel Tan · passport ••••567X</span><span class="meta">${now()}<span class="ticks">✓✓</span></span>`)); chat.appendChild(m); scroll();
+  trace('Booking & pay agent', 'Traveller details received via secure form (WhatsApp Flow) - passport tokenised, never in chat history', 'passport: tok_••••567X  dob: ••/••/1990  stored_in: order-store (SG region)');
+  crm('traveller.details_captured', 'PII masked in analytics · passport tokenised');
+  setState('PAYMENT_PENDING');
+  S.order.pay = 'Payment link sent'; renderOrder();
+  trace('Booking & pay agent', 'send_payment_link() → payment gateway (test mode)', `amount: ${fmt(S.order.total)}  link_ttl: 15 min  hosted page: yes (card data never in app)`);
+  crm('payment.link_sent', fmt(S.order.total));
+  S.step = 'payment';
+  if (!await typing(700)) return;
+  botMsg(`<b>Secure payment</b><br>Total <b>${fmt(S.order.total)}</b> for order ${S.order.id}.<br><span style="color:#667781;font-size:12.5px">You'll pay on our payment provider's secure page. Link valid for 15 minutes.</span>`, [{ label: `💳 Pay ${fmt(S.order.total)}`, on: () => openPay() }]);
+}
+function openPay() {
+  $('payBody').innerHTML = `
+    <div class="merchant"><div class="mlogo">HL</div><div><b>${BRAND} Travel</b><div style="font-size:12px;color:#667781">Order ${S.order.id}</div></div></div>
+    <div style="font-size:12px;color:#667781">Amount due</div><div class="amt">${fmt(S.order.total)}</div><span class="testflag">DEMO ONLY · fields are pre-filled and locked · no real charge</span>
+    <div class="fld"><label>Card number</label><input readonly value="4242 4242 4242 4242"></div>
+    <div style="display:flex;gap:10px"><div class="fld" style="flex:1"><label>Expiry</label><input readonly value="12 / 28"></div><div class="fld" style="flex:1"><label>CVC</label><input readonly value="•••"></div></div>
+    <div class="fld"><label>Name on card</label><input readonly value="RACHEL TAN"></div>
+    <button class="paybtn" id="payNow">Pay ${fmt(S.order.total)}</button>
+    <div class="secure">🔒 Card details are handled by the payment provider (PCI-DSS). ${BRAND} never sees your full card number.</div>`;
+  $('webview').classList.add('on');
+  $('payNow').onclick = payNow;
+}
+async function payNow() {
+  const run = S.run;
+  userMsg; // noop
+  $('payBody').innerHTML = `<div class="spinner"></div><div class="center"><b>Processing payment…</b><div style="font-size:12px;color:#667781;margin-top:4px">Please don't close this page</div></div>`;
+  await sleep(1600); if (!alive(run)) return;
+  if (S.scenario === 'stuck') {
+    $('payBody').innerHTML = `<div class="center" style="padding-top:40px"><div style="font-size:40px">⏳</div><b>Still confirming with your bank</b><div style="font-size:12.5px;color:#667781;margin:6px 0 18px">You can return to the chat. We'll message you as soon as it's confirmed.</div><button class="paybtn" id="backChat">Back to chat</button></div>`;
+    $('backChat').onclick = () => { $('webview').classList.remove('on'); paymentStuck(); };
+    return;
+  }
+  $('payBody').innerHTML = `<div class="center" style="padding-top:40px"><div style="font-size:48px">✅</div><b style="font-size:18px">Payment approved</b><div style="font-size:12.5px;color:#667781;margin-top:6px">Returning you to WhatsApp…</div></div>`;
+  await sleep(1200); if (!alive(run)) return;
+  $('webview').classList.remove('on');
+  paid();
+}
+async function paymentStuck() {
+  const run = S.run;
+  trace('Order service', 'Gateway response pending - no webhook received within 60s', `order: ${S.order.id}  payment: PENDING  next_check: watchdog`);
+  setState('PAYMENT_PENDING', true); S.order.pay = 'Pending - awaiting gateway confirmation'; renderOrder();
+  crm('payment.pending', 'Awaiting gateway confirmation');
+  if (!await typing(600)) return;
+  botMsg('Your payment is still being confirmed by your bank ⏳. No need to pay again - I\'ll update you here within a few minutes.');
+  await sleep(2500); if (!alive(run)) return;
+  ops('warn', 'Watchdog: payment pending > 2 min (simulated)', `Order ${S.order.id} · polling payment gateway status API (attempt 1 at 2 min, 2 at 5 min)`);
+  trace('Watchdog', 'Scheduled job found order stuck in PAYMENT_PENDING → polling gateway', 'poll #1 (2 min): PENDING\npoll #2 (5 min): SUCCEEDED');
+  await sleep(2200); if (!alive(run)) return;
+  ops('ok', 'Resolved: payment confirmed via polling', `Missed webhook recovered for ${S.order.id}; no traveller action needed`);
+  paid(true);
+}
+async function paid(viaWatchdog) {
+  const run = S.run;
+  setState('PAID'); S.order.pay = viaWatchdog ? 'Succeeded (recovered by watchdog)' : 'Succeeded'; renderOrder();
+  trace('Booking & pay agent', viaWatchdog ? 'Payment confirmed by watchdog poll → start supplier bookings' : 'Payment webhook received (succeeded) → start supplier bookings', `payment_id: pi_test_${Math.random().toString(36).slice(2, 10)}  idempotent: yes`);
+  crm('payment.succeeded', fmt(S.order.total) + (viaWatchdog ? ' · recovered via polling' : ''));
+  S.step = 'booking';
+  if (!await typing(500)) return;
+  const status = botMsg(statusHtml());
+  setState('BOOKING');
+  for (const it of S.order.items) {
+    it.st = 'BOOKING'; renderOrder(); updStatus(status);
+    trace('Booking & pay agent', `book_${it.key}() → ${it.supplier}`, `idempotency_key: ik-${it.key}-${S.order.id}`);
+    await sleep(1100); if (!alive(run)) return;
+    if (it.key === 'hotel' && S.scenario === 'slow') {
+      it.st = 'RETRYING'; renderOrder(); updStatus(status);
+      trace('Resilience layer', 'Hotel supplier A timeout (8s) ×2 → circuit opened → routing to fallback supplier B', 'retry 1: timeout 8.0s\nretry 2: timeout 8.0s (backoff 2s)\ncircuit: OPEN (supplier A)\nfallback: Hotel supplier B, same property & rate');
+      ops('', 'p95 latency breach: Hotel supplier A (11.4s > 8s)', 'Circuit opened · traffic routed to Hotel supplier B · health monitor re-probing every 1 min');
+      if (!await typing(500)) return;
+      botMsg('Our hotel partner is responding slowly, so I\'m confirming your room through a backup partner - same hotel, same price. Won\'t be long! 🙏');
+      await sleep(1800); if (!alive(run)) return;
+      it.supplier = 'Hotel supplier B (fallback)';
+      ops('ok', 'Fallback succeeded', `Room confirmed via supplier B for ${S.order.id}`);
+    }
+    it.st = 'CONFIRMED'; it.ref = { flight: 'PNR ' + rnd(6), hotel: 'HC-' + rnd(7), dining: 'TB-' + rnd(5) }[it.key];
+    renderOrder(); updStatus(status);
+    trace('Status agent', `on_booking_event: ${it.key} CONFIRMED → traveller updated`, `ref: ${it.ref}`);
+    crm(`booking.${it.key}.confirmed`, it.ref);
+  }
+  setState('CONFIRMED');
+  crm('order.confirmed', `${S.order.id} · CRM contact timeline updated`);
+  return confirmation();
+}
+const rnd = n => Math.random().toString(36).slice(2, 2 + n).toUpperCase();
+function statusHtml() {
+  const o = S.order;
+  const line = it => {
+    const ic = it.st === 'CONFIRMED' ? '<span class="s-ok">✅</span>' : it.st === 'RETRYING' ? '<span class="s-wait">🔄</span>' : it.st === 'BOOKING' ? '<span class="s-wait">⏳</span>' : '⚪';
+    const txt = it.st === 'CONFIRMED' ? `confirmed · ${it.ref}` : it.st === 'RETRYING' ? 'switching to backup partner…' : it.st === 'BOOKING' ? 'booking…' : 'queued';
+    return `${ic} ${cap(it.key)}: ${txt}`;
+  };
+  return `<b>Payment received ✅ - booking now</b><div class="stat">${o.items.map(line).join('<br>')}</div>`;
+}
+function updStatus(m) { m.querySelector('.bubble').innerHTML = statusHtml() + `<span class="meta">${now()}</span>`; scroll(); }
+async function confirmation() {
+  const r = S.trip, s = S.sel, d = DEST[r.destKey];
+  if (!await typing(900)) return;
+  const refs = Object.fromEntries(S.order.items.map(i => [i.key, i.ref]));
+  let html = `<div class="hdr">🎉 You're all booked, ${TRAVELLER.first}!</div><div class="itin">`;
+  if (s.flight) html += `<div class="ln"><div class="ic">✈️</div><div>${s.flight.air} ${s.flight.no} · ${r.d1} ${MNAME[r.mon]} ${s.flight.dep}<br><span style="color:#667781">${refs.flight} · e-ticket sent to email</span></div></div>`;
+  if (s.hotel) html += `<div class="ln"><div class="ic">🏨</div><div>${s.hotel.name} · ${r.nights} nights<br><span style="color:#667781">${refs.hotel} · check-in from 15:00</span></div></div>`;
+  if (s.dining) html += `<div class="ln"><div class="ic">🍽️</div><div>${s.dining.name} · ${r.dineDay} ${MNAME[r.mon]} ${s.dining.time}<br><span style="color:#667781">${refs.dining}</span></div></div>`;
+  html += `<div class="tot"><span>Paid</span><span>${fmt(S.order.total)}</span></div></div><div class="ftr">Order ${S.order.id} · I'll remind you 24h before your flight.</div>`;
+  botMsg(html, [{ label: '📅 Add to calendar', on: () => { userMsg('Add to calendar'); typing(400).then(ok => ok && botMsg('Calendar invites sent to rachel.tan@example.com ✅')); } }, { label: '📄 View e-ticket', on: () => { userMsg('View e-ticket'); typing(400).then(ok => ok && botMsg('📄 <b>E-ticket_' + (refs.flight || '').replace('PNR ', '') + '.pdf</b><br><span style="color:#667781;font-size:12px">PDF · 1 page · sample document</span>')); } }, { label: 'Plan another trip', on: () => { userMsg('Plan another trip'); typing(400).then(ok => { if (ok) { botMsg('Where to next? 🌏'); S.step = 'await_request'; S.sel = {}; } }); } }]);
+  S.step = 'done';
+}
+
+/* ============ wiring ============ */
+function reset() {
+  S = freshState();
+  counts.trace = counts.crm = counts.ops = 0;
+  ['trace', 'crm', 'ops'].forEach(k => $('c-' + k).textContent = '0');
+  $('p-trace').innerHTML = '<div class="empty">Start chatting on the phone to see the agents at work.</div>';
+  $('p-crm').innerHTML = '<div class="empty">Events streamed to BI / CRM will appear here.</div>';
+  $('p-ops').innerHTML = '<div class="empty">Health monitor: all partners healthy.<br>Alerts raised by the resilience layer and watchdog appear here.</div>';
+  closeSheet(); $('webview').classList.remove('on');
+  renderOrder(); start();
+}
+$('send').onclick = () => { const v = $('inp').value; $('inp').value = ''; handleText(v); };
+$('inp').addEventListener('keydown', e => { if (e.key === 'Enter') $('send').click(); });
+$('btnReset').onclick = reset;
+$('scn').onchange = reset;
+$('shClose').onclick = closeSheet;
+$('wvClose').onclick = () => $('webview').classList.remove('on');
+$('btnPresenter').onclick = () => { document.body.classList.toggle('presenter'); $('btnPresenter').textContent = document.body.classList.contains('presenter') ? 'Show behind-the-scenes' : 'Hide behind-the-scenes'; };
+$('tabs').querySelectorAll('button').forEach(b => b.onclick = () => {
+  $('tabs').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+  ['trace', 'order', 'crm', 'ops'].forEach(k => $('p-' + k).style.display = k === b.dataset.t ? 'block' : 'none');
+});
+reset();
+</script>
+</body>
+</html>
