@@ -174,7 +174,6 @@ body.presenter .panel{display:none}
     <option value="slow">Hotel partner slow → fallback</option>
     <option value="stuck">Payment stuck → watchdog</option>
   </select>
-  <button class="tb" id="btnPresenter">Hide behind-the-scenes</button>
   <button class="tb" id="btnReset">↺ Restart</button>
 </div>
 
@@ -200,28 +199,13 @@ body.presenter .panel{display:none}
     </div>
   </div></div>
 
-  <aside class="panel">
-    <div class="ph">
-      <h2>Behind the scenes</h2>
-      <p>What the agents, order service and data pipeline are doing - live as the traveller chats.</p>
-      <div class="tabs" id="tabs">
-        <button data-t="trace" class="on">Agent trace<span class="cnt" id="c-trace">0</span></button>
-        <button data-t="order">Order & status</button>
-        <button data-t="crm">BI / CRM feed<span class="cnt" id="c-crm">0</span></button>
-        <button data-t="ops">Ops alerts<span class="cnt" id="c-ops">0</span></button>
-      </div>
-    </div>
-    <div class="pb" id="p-trace"><div class="empty">Start chatting on the phone to see the agents at work.</div></div>
-    <div class="pb" id="p-order" style="display:none"></div>
-    <div class="pb" id="p-crm" style="display:none"><div class="empty">Events streamed to BI / CRM will appear here.</div></div>
-    <div class="pb" id="p-ops" style="display:none"><div class="empty">Health monitor: all partners healthy.<br>Alerts raised by the resilience layer and watchdog appear here.</div></div>
-  </aside>
 </div>
 <div class="foot">Concept demo prepared by Adactin - not a live service. WhatsApp-style interface for illustration only, not affiliated with Meta or WhatsApp. All travellers, prices, partners and bookings are fictional; nothing you type is sent or stored - please don't enter real personal or card details.</div>
 
 <script>
 /* ============ config & mock data ============ */
 const BRAND = 'HL Assurance';
+const TRAVELLER_DEFAULT = { first: 'Rachel', last: 'Tan', dob: '14/06/1990', email: 'rachel.tan@example.com', mobile: '+65 9123 4567', passport: 'K1234567X' };
 const TRAVELLER = { first: 'Rachel', last: 'Tan', dob: '14/06/1990', email: 'rachel.tan@example.com', mobile: '+65 9123 4567', passport: 'K1234567X' };
 const DEST = {
   tokyo:   { city: 'Tokyo', code: 'TYO', ap: 'NRT', area: 'Shinjuku', cur: 'SGD', grad: ['#7C3AED','#DB2777'] },
@@ -243,19 +227,21 @@ function flightsFor(d) {
     { id: 'F3', air: 'Straits Jet', no: 'SJ 898', dep: '10:40', arr: '21:15', dur: '9h 35m', stops: '1 stop', ret: 'SJ 899 · 09:20 → 18:55', price: 455, tag: 'Lowest price' },
   ].map(f => ({ ...f, from: 'SIN', to: d.ap }));
 }
-function hotelsFor(d) {
+function hotelsFor(d, area) {
+  area = area || d.area;
   return [
-    { id: 'H1', name: `${d.area} Garden Hotel`, stars: '★★★★', note: `5 min walk to ${d.area} station · free cancellation`, nightly: 210, tag: 'Top rated' },
-    { id: 'H2', name: `${d.area} Central Inn`, stars: '★★★', note: 'Compact rooms · breakfast included', nightly: 145, tag: 'Best value' },
-    { id: 'H3', name: `Park Tower Residences ${d.city}`, stars: '★★★★★', note: 'City views · spa · late checkout', nightly: 420, tag: 'Luxury' },
+    { id: 'H1', name: `${area} Garden Hotel`, stars: '★★★★', note: `5 min walk to ${area} station · free cancellation`, nightly: 210, tag: 'Top rated', kw: ['garden'] },
+    { id: 'H2', name: `${area} Central Inn`, stars: '★★★', note: 'Compact rooms · breakfast included', nightly: 145, tag: 'Best value', kw: ['central', 'inn'] },
+    { id: 'H3', name: `Park Tower Residences ${d.city}`, stars: '★★★★★', note: 'City views · spa · late checkout', nightly: 420, tag: 'Luxury', kw: ['park', 'tower', 'residences', 'luxury'] },
   ];
 }
-function diningFor(d, cuisine) {
-  const c = cuisine || 'local';
-  const names = { sushi: ['Sushi Kaze', 'Tsukiji Hana', 'Kaiten Masa'], ramen: ['Menya Kogane', 'Ramen Hikari', 'Tonkotsu Den'], italian: ['Trattoria Luce', 'Osteria Nove', 'Pasta Vera'], thai: ['Baan Saeng', 'Krua Lek', 'Siam Spice'], korean: ['Hanok Table', 'Seoul Ember', 'Bap & Co'], local: ['Kitchen Hikari', 'Market Table', 'Lantern House'] }[c] || ['Kitchen Hikari', 'Market Table', 'Lantern House'];
+function diningFor(d, cuisine, key, area) {
+  const c = cuisine || 'local'; area = area || d.area;
+  const LOCALS = { tokyo: ['Kitchen Hikari', 'Izakaya Tomo', 'Lantern House'], seoul: ['Hanok Table', 'Seoul Ember', 'Bap & Co'], bangkok: ['Baan Saeng', 'Krua Lek', 'Siam Spice'], bali: ['Warung Laut', 'Sari Garden', 'Jimbaran Grill'] };
+  const names = { sushi: ['Sushi Kaze', 'Tsukiji Hana', 'Kaiten Masa'], ramen: ['Menya Kogane', 'Ramen Hikari', 'Tonkotsu Den'], italian: ['Trattoria Luce', 'Osteria Nove', 'Pasta Vera'], thai: ['Baan Saeng', 'Krua Lek', 'Siam Spice'], korean: ['Hanok Table', 'Seoul Ember', 'Bap & Co'], seafood: ['Jimbaran Grill', 'Harbour Catch', 'Ocean Table'], balinese: ['Warung Laut', 'Sari Garden', 'Bebek Rumah'], local: LOCALS[key] || ['Kitchen Hikari', 'Market Table', 'Lantern House'] }[c] || LOCALS[key] || ['Kitchen Hikari', 'Market Table', 'Lantern House'];
   return [
-    { id: 'D1', name: names[0], note: `${cap(c)} · ${d.area} · 4.8 ★`, deposit: 30, tag: 'Guest favourite' },
-    { id: 'D2', name: names[1], note: `${cap(c)} · 6 min from hotel · 4.6 ★`, deposit: 0, tag: 'No deposit' },
+    { id: 'D1', name: names[0], note: `${cap(c)} · ${area} · 4.8 ★`, deposit: 30, tag: 'Guest favourite' },
+    { id: 'D2', name: names[1], note: `${cap(c)} · 6 min walk · 4.6 ★`, deposit: 0, tag: 'No deposit' },
     { id: 'D3', name: names[2], note: `${cap(c)} · casual · 4.5 ★`, deposit: 0, tag: 'Casual' },
   ];
 }
@@ -277,6 +263,7 @@ function scroll() { chat.scrollTop = chat.scrollHeight + 999; }
 function alive(run) { return run === S.run; }
 
 function userMsg(text) {
+  if (S && S.skipEcho) { S.skipEcho = false; return; }
   const m = el('div', 'msg out');
   m.appendChild(el('div', 'bubble', `${esc(text)}<span class="meta">${now()}<span class="ticks">✓✓</span></span>`));
   chat.appendChild(m); scroll();
@@ -291,16 +278,25 @@ async function typing(ms = 900) {
   $('presence').textContent = 'Business account';
   return alive(run);
 }
+let CHOICES = [];
+function norm(t) { return String(t).toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(); }
+function matchChoice(t) {
+  const n = ' ' + norm(t) + ' ';
+  for (const c of CHOICES) for (const k of c.keys) { const kk = norm(k); if (!kk) continue; if (n.trim() === kk || (kk.length > 2 && n.includes(' ' + kk + ' '))) return c; }
+  return null;
+}
 function botMsg(html, buttons) {
   const m = el('div', 'msg in');
   m.appendChild(el('div', 'bubble', `${html}<span class="meta">${now()}</span>`));
   if (buttons && buttons.length) {
-    const b = el('div', 'btns');
+    const b = el('div', 'btns'); const newChoices = [];
     buttons.forEach(bt => {
       const x = el('button', null, bt.label);
-      x.onclick = () => { if (S.busy) return; b.querySelectorAll('button').forEach(y => y.disabled = true); x.classList.add('chosen'); x.disabled = true; bt.on(); };
+      x.onclick = () => { if (S.busy || x.disabled) return; b.querySelectorAll('button').forEach(y => y.disabled = true); x.classList.add('chosen'); x.disabled = true; CHOICES = []; bt.on(); };
       b.appendChild(x);
+      newChoices.push({ keys: [bt.label.replace(/[^\w\s:,']/g, '')].concat(bt.keys || []), fire: () => x.click() });
     });
+    CHOICES = newChoices;
     m.appendChild(b);
   }
   chat.appendChild(m); scroll(); return m;
@@ -318,18 +314,21 @@ const counts = { trace: 0, crm: 0, ops: 0 };
 function elapsed() { const s = Math.round((Date.now() - S.t0) / 1000); return `+${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
 function clearEmpty(p) { const e = p.querySelector('.empty'); if (e) e.remove(); }
 function trace(who, what, detail) {
+  if (!$('p-trace')) return;
   const p = $('p-trace'); clearEmpty(p);
   const r = el('div', 'tr');
   r.innerHTML = `<div class="tm">${elapsed()}</div><div class="dot" style="background:${COLORS[who] || '#999'}"></div><div style="flex:1"><div class="who" style="color:${COLORS[who] || '#333'}">${who}</div><div class="what">${what}</div>${detail ? `<pre>${detail}</pre>` : ''}</div>`;
   p.appendChild(r); p.scrollTop = p.scrollHeight; bump('trace');
 }
 function crm(evt, detail) {
+  if (!$('p-crm')) return;
   const p = $('p-crm'); clearEmpty(p);
   const r = el('div', 'ev');
   r.innerHTML = `<div class="tm" style="font-size:11px;color:#9CA3AF;width:44px">${elapsed()}</div><div><code>${evt}</code><div style="color:#6B7280;font-size:12px">${detail || ''}</div></div><div class="sync">✓ synced to BI / CRM</div>`;
   p.appendChild(r); p.scrollTop = p.scrollHeight; bump('crm');
 }
 function ops(kind, title, detail) {
+  if (!$('p-ops')) return;
   const p = $('p-ops'); clearEmpty(p);
   const r = el('div', 'alert ' + kind);
   r.innerHTML = `<b>${title}</b><div style="font-size:12px;color:#4B5563">${detail}</div><div style="font-size:11px;color:#9CA3AF;margin-top:3px">${elapsed()} · sent to on-call channel</div>`;
@@ -338,6 +337,7 @@ function ops(kind, title, detail) {
 function bump(k) { counts[k]++; const c = $('c-' + k); if (c) c.textContent = counts[k]; }
 const ORDER_STATES = ['CREATED', 'AWAITING_DETAILS', 'PAYMENT_PENDING', 'PAID', 'BOOKING', 'CONFIRMED'];
 function renderOrder() {
+  if (!$('p-order')) return;
   const p = $('p-order'); const o = S.order;
   if (!o) { p.innerHTML = '<div class="empty">An order is created once the traveller confirms their selection.</div>'; return; }
   const idx = ORDER_STATES.indexOf(o.state);
@@ -361,7 +361,7 @@ async function start() {
   crm('conversation.started', 'Channel WhatsApp · customer matched by verified mobile number');
   if (!await typing(900)) return;
   botMsg(`Hi ${TRAVELLER.first} 👋 I'm your <b>${BRAND} travel concierge</b>.<br><br>I can find and book <b>flights, hotels and restaurant tables</b> for you, right here in WhatsApp.<br><br>Before we start: we'll use your details only to plan and book this trip, as described in our privacy notice. I can't give insurance advice in this chat.`,
-    [{ label: 'I agree, let\'s go', on: () => consent(true) }, { label: 'Read privacy notice', on: () => consent(false) }]);
+    [{ label: 'I agree, let\'s go', keys: ['agree', 'i agree', 'yes', 'ok', 'lets go'], on: () => consent(true) }, { label: 'Read privacy notice', keys: ['privacy', 'read', 'notice'], on: () => consent(false) }]);
   S.step = 'consent';
 }
 async function consent(ok) {
@@ -369,31 +369,58 @@ async function consent(ok) {
   userMsg(ok ? 'I agree, let\'s go' : 'Read privacy notice');
   if (!ok) {
     if (!await typing(600)) return;
-    botMsg(`<b>Privacy notice (summary)</b><br>• We collect your trip preferences and the traveller details needed to book.<br>• Card details are entered only on our payment provider's secure page.<br>• Data is stored in Singapore and handled under the PDPA.<br>• You can ask us to delete your data at any time.`, [{ label: 'I agree, let\'s go', on: () => consent(true) }]);
+    botMsg(`<b>Privacy notice (summary)</b><br>• We collect your trip preferences and the traveller details needed to book.<br>• Card details are entered only on our payment provider's secure page.<br>• Data is stored in Singapore and handled under the PDPA.<br>• You can ask us to delete your data at any time.`, [{ label: 'I agree, let\'s go', keys: ['agree', 'i agree', 'yes', 'ok'], on: () => consent(true) }]);
     return;
   }
   trace('Guardrail', 'Consent captured (PDPA) - purpose: trip planning & booking', 'consent: granted  version: pn-2026-11');
   crm('consent.granted', 'Purpose: travel booking · notice v2026-11');
   if (!await typing(700)) return;
-  botMsg('Great! Tell me about your trip in your own words - where, when, and what you need.<br><br><i>For example: "Return flight Singapore to Tokyo 12-16 March, hotel near Shinjuku and a sushi dinner on the 13th"</i>');
-  chips(['Return flight Singapore to Tokyo 12-16 March, hotel near Shinjuku and a sushi dinner on the 13th', 'Weekend in Bangkok next month with a hotel', 'Do I need travel insurance?']);
+  botMsg('Great! Tell me what you need in your own words - a full trip, or just a hotel or a table if you\'re already travelling.<br><br><i>For example: "I\'m in Seoul - book a hotel near Myeongdong for 2 nights from tonight"</i>');
+  chips(['Return flight Singapore to Tokyo 12-16 March, hotel near Shinjuku and a sushi dinner on the 13th', 'I\'m in Seoul - book a hotel near Myeongdong for 2 nights from tonight', 'I\'m in Bangkok - table for 2 for Thai dinner tonight at 7:30pm', 'Do I need travel insurance?']);
   S.step = 'await_request';
 }
 
+const TODAY = (() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; })();
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const fd = d => d ? `${d.getDate()} ${MNAME[d.getMonth()]}` : '';
+const nightsBetween = (a, b) => Math.max(1, Math.round((b - a) / 86400000));
+function dayIn(day, mon) { const d = new Date(TODAY.getFullYear(), mon, day); if (d < TODAY) d.setFullYear(d.getFullYear() + 1); return d; }
+const AREAS = { tokyo: ['shinjuku', 'shibuya', 'ginza', 'asakusa', 'roppongi'], seoul: ['myeongdong', 'gangnam', 'hongdae', 'itaewon'], bangkok: ['sukhumvit', 'silom', 'riverside', 'siam'], bali: ['seminyak', 'ubud', 'kuta', 'canggu', 'nusa dua'], osaka: ['namba', 'umeda'], sydney: ['circular quay', 'darling harbour'], london: ['covent garden', 'soho'] };
+const NUMW = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 };
+function parseTime(t) {
+  let m = t.match(/\b(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)\b/);
+  if (m) { let h = +m[1] % 12; if (m[3] === 'pm') h += 12; return String(h).padStart(2, '0') + ':' + (m[2] || '00'); }
+  m = t.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
+  return m ? String(+m[1]).padStart(2, '0') + ':' + m[2] : null;
+}
+function parseDates(t, r) {
+  const m = t.match(/(\d{1,2})\s*(?:-|–|to)\s*(\d{1,2})\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*/);
+  if (m) { const mon = MONTHS.indexOf(m[3]); r.ci = dayIn(+m[1], mon); r.co = new Date(r.ci.getFullYear(), mon, +m[2]); if (r.co <= r.ci) r.co = addDays(r.ci, 1); }
+  const start = /tonight|today/.test(t) ? TODAY : /tomorrow/.test(t) ? addDays(TODAY, 1) : null;
+  const nn = t.match(/(\d+|one|two|three|four|five|six)\s*nights?/);
+  if (!r.ci && nn) { const n = NUMW[nn[1]] || +nn[1]; const s0 = start || (r.inCity ? TODAY : null); if (s0) { r.ci = s0; r.co = addDays(s0, n); } }
+  if (!r.ci && start && r.wantHotel && !r.wantDine && !nn) { r.ci = start; r.co = addDays(start, 1); }
+  const dn = t.match(/(?:dinner|lunch|table|restaurant|reservation)[^0-9]{0,25}?(?:on\s+)?(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)\b/) || t.match(/(?:dinner|lunch)\s+on\s+(?:the\s+)?(\d{1,2})\b/);
+  if (dn) { const mon = r.ci ? r.ci.getMonth() : TODAY.getMonth(); r.dine = dayIn(+dn[1], mon); }
+  if (!r.dine && r.wantDine && start && (!r.wantHotel || /(dinner|lunch|table)[^.]*?(tonight|today|tomorrow)|(tonight|today|tomorrow)[^.]*?(dinner|lunch|table)/.test(t))) r.dine = start;
+  if (!r.dine && r.wantDine && !r.wantHotel && !r.wantFlight) { const sd = t.match(/(\d{1,2})(?:st|nd|rd|th)?\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/); if (sd) r.dine = dayIn(+sd[1], MONTHS.indexOf(sd[2])); }
+}
 function parse(text) {
   const t = text.toLowerCase();
   const key = Object.keys(DEST).find(k => t.includes(k));
   const r = { destKey: key || null };
-  let m = t.match(/(\d{1,2})\s*(?:-|–|to)\s*(\d{1,2})\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*/);
-  if (m) { r.d1 = +m[1]; r.d2 = +m[2]; r.mon = MONTHS.indexOf(m[3]); }
-  const dn = t.match(/(?:dinner|lunch|table|restaurant)[^0-9]{0,25}(\d{1,2})(?:st|nd|rd|th)?/);
-  if (dn) r.dineDay = +dn[1];
-  r.cuisine = ['sushi', 'ramen', 'italian', 'thai', 'korean'].find(c => t.includes(c)) || null;
-  r.wantFlight = !/only (a )?hotel|just (a )?hotel|no flight|only (a )?(table|restaurant|dinner)/.test(t);
-  r.wantHotel = /hotel|stay|night|accommodation/.test(t);
-  r.wantDine = /dinner|lunch|restaurant|table|eat|sushi|ramen|food/.test(t);
-  if (!r.wantFlight && !r.wantHotel && !r.wantDine) { r.wantFlight = r.wantHotel = r.wantDine = true; r.assumed = true; }
-  if (/weekend/.test(t) && !m) { r.weekend = true; }
+  r.inCity = /\b(i am|i'm|im|we are|we're|already|currently|staying|now|here)\s+(in|at)\b|\bi'm in\b|\bin town\b/.test(t);
+  r.wantFlight = /flight|fly|flying|plane|air ticket|airfare/.test(t) && !r.inCity;
+  r.wantHotel = /hotel|\bstay(ing)? (at|in) a\b|\bnights?\b|accommodation|\brooms?\b/.test(t);
+  r.wantDine = /dinner|lunch|restaurant|table|eat|sushi|ramen|food|reservation/.test(t);
+  if (!r.wantFlight && !r.wantHotel && !r.wantDine && !r.inCity && (r.destKey || /trip|holiday|travel|visit|weekend|getaway/.test(t)) && /trip|holiday|travel|visit|weekend|getaway|go to|going to/.test(t)) { r.wantFlight = r.wantHotel = r.wantDine = true; }
+  r.cuisine = ['sushi', 'ramen', 'italian', 'thai', 'korean', 'seafood', 'balinese'].find(c => t.includes(c)) || null;
+  r.meal = /lunch/.test(t) ? 'lunch' : 'dinner';
+  if (key) { const a = (AREAS[key] || []).find(x => t.includes(x)); if (a) r.area = a; }
+  const p = t.match(/table for\s*(\d+|one|two|three|four|five|six)/) || t.match(/(\d+|two|three|four|five|six)\s*(?:people|pax|persons|guests|of us)/);
+  if (p) r.party = NUMW[p[1]] || +p[1];
+  r.time = r.wantDine ? parseTime(t) : null;
+  parseDates(t, r);
   return r;
 }
 
@@ -414,84 +441,132 @@ async function handleText(text) {
     trace('Guardrail', 'Scope fence: insurance advice request → not answered by AI; routed to licensed channel', 'intent: insurance_advice  action: handoff_to_adviser');
     crm('handoff.insurance_enquiry', 'Routed to licensed adviser queue (no AI advice given)');
     if (!await typing(800)) return;
-    botMsg(`I'm not able to give insurance advice in this chat. A licensed ${BRAND} adviser can help you with travel cover questions.`, [{ label: 'Contact an adviser', on: () => { userMsg('Contact an adviser'); typing(500).then(ok => ok && botMsg('An adviser will reach out on this number within one business day. Meanwhile, shall we keep planning your trip? ✈️')); } }]);
+    botMsg(`I'm not able to give insurance advice in this chat. A licensed ${BRAND} adviser can help you with travel cover questions.`, [{ label: 'Contact an adviser', keys: ['adviser', 'advisor', 'contact'], on: () => { userMsg('Contact an adviser'); typing(500).then(ok => ok && botMsg('An adviser will reach out on this number within one business day. Meanwhile, shall we keep planning your trip? ✈️')); } }]);
     return;
   }
   if (/^(reset|start over|restart)$/.test(t)) { return reset(); }
+  const ch = matchChoice(text);
+  if (ch) { S.skipEcho = true; ch.fire(); S.skipEcho = false; return; }
 
   switch (S.step) {
-    case 'consent': return consent(true);
+    case 'consent': if (!await typing(500)) return; botMsg('To continue, please reply <b>I agree</b> (or read the privacy notice first).'); return;
     case 'await_request': case 'done': return planTrip(text);
     case 'await_dates': return gotDates(text);
+    case 'await_dine_date': return gotDineDate(text);
+    case 'await_what': {
+      const tt = text.toLowerCase();
+      if (/both/.test(tt)) { S.skipEcho = true; return gotWhat('both'); }
+      if (/hotel|room|stay/.test(tt)) { S.skipEcho = true; return gotWhat('hotel'); }
+      if (/table|restaurant|dinner|lunch|eat/.test(tt)) { S.skipEcho = true; return gotWhat('table'); }
+      if (!await typing(400)) return; botMsg('Please reply <b>hotel</b>, <b>table</b> or <b>both</b>.'); return;
+    }
     case 'flights': case 'hotels': case 'dining': {
-      const n = parseInt(t, 10);
-      if (n >= 1 && n <= 3) return pickByIndex(n - 1);
       if (!await typing(500)) return;
-      botMsg('Please tap one of the options above, or reply with 1, 2 or 3. You can also type "start over".');
+      botMsg('Please reply with <b>1</b>, <b>2</b> or <b>3</b>, or the name of the option you like. You can also type "start over".');
       return;
     }
     default:
       if (!await typing(500)) return;
-      botMsg('Got it 👍 Please use the buttons above to continue, or type "start over".');
+      botMsg('Got it 👍 Please reply with one of the options above (for example "confirm", "form" or "pay"), or type "start over".');
   }
 }
 
 async function planTrip(text) {
-  const run = S.run;
   const prev = S.trip;
   const r = parse(text);
-  if (prev && !prev.destKey && r.destKey && S.step === 'await_request') {
-    r.wantHotel = prev.wantHotel || r.wantHotel; r.wantDine = prev.wantDine || r.wantDine; r.cuisine = r.cuisine || prev.cuisine;
-    if (r.d1 == null && prev.d1 != null) { r.d1 = prev.d1; r.d2 = prev.d2; r.mon = prev.mon; }
-    if (!r.dineDay) r.dineDay = prev.dineDay;
+  if (prev && !prev.destKey && S.step === 'await_request') {
+    if (!r.wantFlight && !r.wantHotel && !r.wantDine) { r.wantFlight = prev.wantFlight; r.wantHotel = prev.wantHotel; r.wantDine = prev.wantDine; }
+    ['ci', 'co', 'dine', 'time', 'party', 'cuisine', 'area', 'meal'].forEach(k => { if (r[k] == null && prev[k] != null) r[k] = prev[k]; });
+    r.inCity = r.inCity || prev.inCity;
+    if (r.inCity) r.wantFlight = false;
   }
   S.trip = r;
-  trace('Intent agent', 'Classified intent and extracted trip entities', JSON.stringify({ intent: 'plan_trip', origin: 'SIN', destination: r.destKey ? DEST[r.destKey].code : null, depart: r.d1 ? `${r.d1} ${MNAME[r.mon]}` : null, return: r.d2 ? `${r.d2} ${MNAME[r.mon]}` : null, hotel: r.wantHotel ? (r.destKey ? DEST[r.destKey].area : 'tbc') : false, dining: r.wantDine ? (r.cuisine || 'any') : false, travellers: '1 adult (default)' }, null, 1));
-  crm('trip.intent_captured', `Destination ${r.destKey ? DEST[r.destKey].city : 'tbc'} · ${[r.wantFlight && 'flight', r.wantHotel && 'hotel', r.wantDine && 'dining'].filter(Boolean).join(' + ')}`);
+  trace('Intent agent', 'Classified intent and extracted entities', JSON.stringify({ intent: r.wantFlight ? 'plan_trip' : r.wantHotel && r.wantDine ? 'book_hotel_and_table' : r.wantHotel ? 'book_hotel' : r.wantDine ? 'book_table' : 'unclear', destination: r.destKey ? DEST[r.destKey].city : null, already_there: !!r.inCity, check_in: r.ci ? fd(r.ci) : null, check_out: r.co ? fd(r.co) : null, dining: r.wantDine ? { date: r.dine ? fd(r.dine) : null, time: r.time || null, party: r.party || 1, cuisine: r.cuisine || 'any' } : false }, null, 1));
+  crm('trip.intent_captured', `${r.destKey ? DEST[r.destKey].city : 'tbc'} · ${[r.wantFlight && 'flight', r.wantHotel && 'hotel', r.wantDine && 'dining'].filter(Boolean).join(' + ') || 'tbc'}`);
+  return proceed();
+}
+async function proceed() {
+  const r = S.trip;
   if (!r.destKey) {
     if (!await typing(700)) return;
-    botMsg('Where would you like to go?');
+    botMsg(r.inCity || (!r.wantFlight && (r.wantHotel || r.wantDine)) ? 'Which city are you in?' : 'Where would you like to go?');
     chips(['Tokyo', 'Seoul', 'Bangkok', 'Bali']);
-    S.step = 'await_request';
-    return;
+    S.step = 'await_request'; return;
   }
-  if (r.d1 == null) {
+  const d = DEST[r.destKey];
+  if (!r.wantFlight && !r.wantHotel && !r.wantDine) {
     if (!await typing(700)) return;
-    botMsg(`${DEST[r.destKey].city} - lovely choice! 😊 Which dates work for you?`);
-    chips(['12-16 Mar', '19-23 Mar', '2-6 Apr']);
-    S.step = 'await_dates';
-    return;
+    botMsg(`What would you like me to book in ${d.city}?`, [
+      { label: '🏨 A hotel', keys: ['hotel', 'room', 'stay'], on: () => gotWhat('hotel') },
+      { label: '🍽️ A restaurant table', keys: ['table', 'restaurant', 'dinner', 'lunch', 'eat'], on: () => gotWhat('table') },
+      { label: 'Both', keys: ['both'], on: () => gotWhat('both') }]);
+    S.step = 'await_what'; return;
+  }
+  if ((r.wantFlight || r.wantHotel) && !(r.ci && r.co)) {
+    if (!await typing(700)) return;
+    if (r.wantFlight) { botMsg(`${d.city} - lovely choice! 😊 Which dates work for you?`); chips(['12-16 Mar', '19-23 Mar', '2-6 Apr']); }
+    else { botMsg(`Sure! When would you like to check in, and for how many nights?`); chips(['Tonight, 2 nights', 'Tomorrow, 3 nights', '12-16 Mar']); }
+    S.step = 'await_dates'; return;
+  }
+  if (r.wantDine && !r.dine) {
+    if (r.ci) r.dine = nightsBetween(r.ci, r.co) > 1 ? addDays(r.ci, 1) : r.ci;
+    else {
+      if (!await typing(700)) return;
+      botMsg('Which day would you like the table?'); chips(['Tonight', 'Tomorrow']);
+      S.step = 'await_dine_date'; return;
+    }
   }
   return confirmPax();
 }
+async function gotWhat(w) {
+  userMsg({ hotel: '🏨 A hotel', table: '🍽️ A restaurant table', both: 'Both' }[w]);
+  S.trip.wantHotel = w !== 'table'; S.trip.wantDine = w !== 'hotel'; S.trip.wantFlight = false;
+  return proceed();
+}
 async function gotDates(text) {
-  const m = text.toLowerCase().match(/(\d{1,2})\s*(?:-|–|to)\s*(\d{1,2})\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/);
-  if (!m) { if (!await typing(500)) return; botMsg('Sorry, I didn\'t catch the dates. Try something like "12-16 Mar".'); return; }
-  Object.assign(S.trip, { d1: +m[1], d2: +m[2], mon: MONTHS.indexOf(m[3]) });
-  trace('Intent agent', 'Missing slot filled: travel dates', `depart: ${m[1]} ${MNAME[S.trip.mon]}  return: ${m[2]} ${MNAME[S.trip.mon]}`);
-  return confirmPax();
+  const tmp = { wantHotel: S.trip.wantHotel, wantDine: false, inCity: true };
+  parseDates(text.toLowerCase(), tmp);
+  if (!(tmp.ci && tmp.co)) { if (!await typing(500)) return; botMsg(S.trip.wantFlight ? 'Sorry, I didn\'t catch the dates. Try something like "12-16 Mar".' : 'Sorry, I didn\'t catch that. Try "Tonight, 2 nights" or "12-16 Mar".'); return; }
+  S.trip.ci = tmp.ci; S.trip.co = tmp.co;
+  trace('Intent agent', 'Missing slot filled: dates', `check_in: ${fd(tmp.ci)}  check_out: ${fd(tmp.co)}`);
+  return proceed();
+}
+async function gotDineDate(text) {
+  const t = text.toLowerCase();
+  let d = /tonight|today/.test(t) ? TODAY : /tomorrow/.test(t) ? addDays(TODAY, 1) : null;
+  const m = t.match(/(\d{1,2})(?:st|nd|rd|th)?\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)?/);
+  if (!d && m) d = dayIn(+m[1], m[2] ? MONTHS.indexOf(m[2]) : TODAY.getMonth());
+  if (!d) { if (!await typing(500)) return; botMsg('Sorry, which day? Try "Tonight", "Tomorrow" or a date like "20 Dec".'); return; }
+  S.trip.dine = d;
+  const tm = parseTime(t); if (tm) S.trip.time = tm;
+  trace('Intent agent', 'Missing slot filled: dining date', `date: ${fd(d)}`);
+  return proceed();
 }
 async function confirmPax() {
   const r = S.trip, d = DEST[r.destKey];
-  r.nights = Math.max(1, r.d2 - r.d1);
-  if (!r.dineDay || r.dineDay < r.d1 || r.dineDay >= r.d2) r.dineDay = Math.min(r.d1 + 1, r.d2 - 1) || r.d1;
+  r.area = r.area || d.area;
+  if (r.ci) r.nights = nightsBetween(r.ci, r.co);
+  const party = r.party || 1;
   if (!await typing(800)) return;
-  botMsg(`Here's what I have:<br><br>✈️ Singapore → ${d.city}, <b>${r.d1}-${r.d2} ${MNAME[r.mon]}</b> (return)${r.wantHotel ? `<br>🏨 Hotel near <b>${d.area}</b>, ${r.nights} nights` : ''}${r.wantDine ? `<br>🍽️ ${r.cuisine ? cap(r.cuisine) + ' ' : ''}dinner on <b>${r.dineDay} ${MNAME[r.mon]}</b>` : ''}<br>👤 Just you travelling?`,
-    [{ label: 'Yes, just me', on: () => searchAll() }, { label: 'Change something', on: () => { userMsg('Change something'); typing(500).then(ok => { if (ok) { botMsg('No problem - tell me what you\'d like instead.'); S.step = 'await_request'; } }); } }]);
+  let html = `Here's what I have${r.inCity ? ` for you in <b>${d.city}</b>` : ''}:<br>`;
+  if (r.wantFlight) html += `<br>✈️ Singapore → ${d.city}, <b>${fd(r.ci)} - ${fd(r.co)}</b> (return)`;
+  if (r.wantHotel) html += `<br>🏨 Hotel near <b>${cap(r.area)}</b>, check-in <b>${fd(r.ci)}</b>, ${r.nights} night${r.nights > 1 ? 's' : ''}`;
+  if (r.wantDine) html += `<br>🍽️ ${r.cuisine ? cap(r.cuisine) + ' ' : ''}${(r.meal || 'dinner')} on <b>${fd(r.dine)}</b>${r.time ? ` at <b>${r.time}</b>` : ''}, table for ${party}`;
+  const solo = r.wantFlight || r.wantHotel;
+  html += solo ? '<br><br>👤 Just you travelling?' : '<br><br>Shall I find tables for you?';
+  const label = solo ? 'Yes, just me' : 'Yes, find tables';
+  botMsg(html, [{ label, keys: ['yes', 'just me', 'me', 'only me', 'ok', 'find', 'search', 'go ahead'], on: () => searchAll(label) },
+    { label: 'Change something', keys: ['change', 'no'], on: () => { userMsg('Change something'); typing(500).then(ok => { if (ok) { botMsg('No problem - tell me what you\'d like instead.'); S.step = 'await_request'; S.trip = null; } }); } }]);
   S.step = 'pax';
 }
 
-async function searchAll() {
-  userMsg('Yes, just me');
+async function searchAll(label) {
+  userMsg(label || 'Yes, just me');
   const run = S.run, r = S.trip, d = DEST[r.destKey];
   trace('Intent agent', 'Plan created → routing to specialist agents in parallel', `tasks: [${[r.wantFlight && 'flight', r.wantHotel && 'hotel', r.wantDine && 'dining'].filter(Boolean).join(', ')}]`);
   if (!await typing(500)) return;
-  botMsg('Searching our travel partners for you now… ⏳');
-  if (r.wantFlight) trace('Flight agent', 'search_flights() via resilience layer → supplier sandbox', `SIN→${d.ap}  ${r.d1}-${r.d2} ${MNAME[r.mon]}  adults:1  timeout: 8s`);
-  if (r.wantHotel) trace('Hotel agent', 'search_hotels() via resilience layer → supplier sandbox', `area: ${d.area}  nights: ${r.nights}  timeout: 8s`);
-  if (r.wantDine) trace('Dining agent', 'search_restaurants() + check_slots() (mock reservation API)', `cuisine: ${r.cuisine || 'any'}  date: ${r.dineDay} ${MNAME[r.mon]}  party: 1`);
+  botMsg(r.wantFlight ? 'Searching our travel partners for you now… ⏳' : r.wantHotel && r.wantDine ? `Checking hotels and tables in ${d.city} for you… ⏳` : r.wantHotel ? `Checking hotels near ${cap(r.area)} for you… ⏳` : `Checking restaurants with open tables in ${d.city}… ⏳`);
   await sleep(1300); if (!alive(run)) return;
-  if (r.wantFlight) trace('Flight agent', '3 offers returned · ranked by price, duration, timing', 'latency: 1.2s  offers: 3  ranked: [F1, F2, F3]');
   crm('offers.presented', 'Grounded offers only - prices from supplier responses');
   if (r.wantFlight) return showFlights();
   if (r.wantHotel) return showHotels();
@@ -502,21 +577,22 @@ async function showFlights() {
   S.step = 'flights';
   const r = S.trip, d = DEST[r.destKey];
   if (!await typing(700)) return;
-  botMsg(`<b>✈️ Flights · Singapore ⇄ ${d.city}</b><br>${r.d1} ${MNAME[r.mon]} out · ${r.d2} ${MNAME[r.mon]} back · 1 adult · economy`);
+  botMsg(`<b>✈️ Flights · Singapore ⇄ ${d.city}</b><br>${fd(r.ci)} out · ${fd(r.co)} back · 1 adult · economy`);
   const fl = flightsFor(d); S.opts = fl;
-  const wrap = el('div', 'msg in');
+  const wrap = el('div', 'msg in'); const nc = [];
   fl.forEach((f, i) => {
     const c = el('div', 'flt');
     c.innerHTML = `<div class="row"><div><div class="t">${f.dep} → ${f.arr}</div><div style="font-size:11.5px;color:#667781">SIN → ${f.to} · ${f.dur} · ${f.stops}</div></div><div style="text-align:right"><div style="font-weight:700;color:#008069;font-size:15px">${fmt(f.price)}</div><div style="font-size:10.5px;color:#667781">return, per adult</div></div></div><div class="air"><span>${f.air} ${f.no}</span><span>${f.tag}</span></div><div class="air" style="padding-top:0"><span>Return: ${f.ret}</span></div>`;
     const b = el('button', null, `Select option ${i + 1}`);
-    b.onclick = () => { wrap.querySelectorAll('button').forEach(x => x.disabled = true); b.textContent = '✓ Selected'; pickFlight(f); };
+    b.onclick = () => { if (b.disabled) return; wrap.querySelectorAll('button').forEach(x => x.disabled = true); b.textContent = '✓ Selected'; CHOICES = []; pickFlight(f); };
     c.appendChild(b); wrap.appendChild(c);
+    nc.push({ keys: [String(i + 1), 'option ' + (i + 1), ['first', 'second', 'third'][i], f.air, f.no, f.no.replace(' ', ''), f.air.split(' ')[0]], fire: () => b.click() });
   });
+  CHOICES = nc;
   chat.appendChild(wrap); scroll();
 }
 async function pickFlight(f) {
   S.sel.flight = f; userMsg(`Option: ${f.air} ${f.no} (${fmt(f.price)})`);
-  trace('Flight agent', 'Offer selected and held for pricing confirmation', `offer: ${f.id}  ${f.no}  price_check: OK`);
   crm('selection.flight', `${f.air} ${f.no} · ${fmt(f.price)}`);
   if (S.trip.wantHotel) return showHotels();
   if (S.trip.wantDine) return showDining();
@@ -525,23 +601,23 @@ async function pickFlight(f) {
 async function showHotels() {
   S.step = 'hotels';
   const r = S.trip, d = DEST[r.destKey];
-  trace('Hotel agent', '3 hotels returned · ranked by distance to ' + d.area + ', rating, price', 'latency: 1.6s  results: 3');
   if (!await typing(800)) return;
-  botMsg(`<b>🏨 Hotels near ${d.area}</b> · ${r.nights} nights · swipe to compare →`);
-  const hs = hotelsFor(d); S.opts = hs;
-  const wrap = el('div', 'msg in'); const cs = el('div', 'cards');
+  botMsg(`<b>🏨 Hotels near ${cap(r.area)}</b> · ${fd(r.ci)} - ${fd(r.co)} · ${r.nights} night${r.nights > 1 ? 's' : ''} · swipe to compare →`);
+  const hs = hotelsFor(d, cap(r.area)); S.opts = hs;
+  const wrap = el('div', 'msg in'); const cs = el('div', 'cards'); const nc = [];
   hs.forEach((h, i) => {
     const c = el('div', 'card');
     c.innerHTML = `<div class="img" style="background:linear-gradient(135deg,${d.grad[0]},${d.grad[1]})">${h.stars}</div><div class="body"><b>${h.name}</b><br><span style="color:#667781">${h.note}</span><div class="price">${fmt(h.nightly)} <span style="font-size:11px;color:#667781;font-weight:400">/ night · ${fmt(h.nightly * r.nights)} total</span></div><span class="tag">${h.tag}</span></div>`;
     const b = el('button', null, 'Choose this hotel');
-    b.onclick = () => { cs.querySelectorAll('button').forEach(x => x.disabled = true); b.textContent = '✓ Chosen'; pickHotel(h); };
+    b.onclick = () => { if (b.disabled) return; cs.querySelectorAll('button').forEach(x => x.disabled = true); b.textContent = '✓ Chosen'; CHOICES = []; pickHotel(h); };
     c.appendChild(b); cs.appendChild(c);
+    nc.push({ keys: [String(i + 1), 'option ' + (i + 1), ['first', 'second', 'third'][i], h.name].concat(h.kw), fire: () => b.click() });
   });
+  CHOICES = nc;
   wrap.appendChild(cs); chat.appendChild(wrap); scroll();
 }
 async function pickHotel(h) {
   S.sel.hotel = h; userMsg(`${h.name} (${fmt(h.nightly)}/night)`);
-  trace('Hotel agent', 'Rate selected and re-checked for availability', `hotel: ${h.id}  nights: ${S.trip.nights}  total: ${fmt(h.nightly * S.trip.nights)}`);
   crm('selection.hotel', `${h.name} · ${S.trip.nights} nights`);
   if (S.trip.wantDine) return showDining();
   return summary();
@@ -549,31 +625,28 @@ async function pickHotel(h) {
 async function showDining() {
   S.step = 'dining';
   const r = S.trip, d = DEST[r.destKey];
-  trace('Dining agent', 'Restaurants and open slots returned (mock reservation service)', 'results: 3  slots: 18:00, 19:30, 21:00');
   if (!await typing(800)) return;
-  botMsg(`<b>🍽️ ${r.cuisine ? cap(r.cuisine) : 'Dinner'} on ${r.dineDay} ${MNAME[r.mon]}</b> · table for 1`);
-  const ds = diningFor(d, r.cuisine); S.opts = ds;
+  botMsg(`<b>🍽️ ${r.cuisine ? cap(r.cuisine) : cap(r.meal || 'dinner')} on ${fd(r.dine)}</b>${r.time ? ' at ' + r.time : ''} · table for ${r.party || 1}`);
+  const ds = diningFor(d, r.cuisine, r.destKey, cap(r.area || d.area)); S.opts = ds;
   const wrap = el('div', 'msg in'); const cs = el('div', 'cards');
-  ds.forEach(x => {
+  const nc = [];
+  ds.forEach((x, i) => {
     const c = el('div', 'card');
     c.innerHTML = `<div class="img" style="background:linear-gradient(135deg,#B45309,#7C2D12)">${x.name}</div><div class="body"><span style="color:#667781">${x.note}</span><div class="price" style="font-size:13px">${x.deposit ? 'Deposit ' + fmt(x.deposit) + ' (deducted from bill)' : 'Free reservation'}</div><span class="tag">${x.tag}</span></div>`;
     const b = el('button', null, 'Reserve here');
-    b.onclick = () => { cs.querySelectorAll('button').forEach(y => y.disabled = true); b.textContent = '✓ Chosen'; pickDining(x); };
+    b.onclick = () => { if (b.disabled) return; cs.querySelectorAll('button').forEach(y => y.disabled = true); b.textContent = '✓ Chosen'; CHOICES = []; pickDining(x); };
     c.appendChild(b); cs.appendChild(c);
+    nc.push({ keys: [String(i + 1), 'option ' + (i + 1), ['first', 'second', 'third'][i], x.name, x.name.split(' ').slice(-1)[0]], fire: () => b.click() });
   });
+  CHOICES = nc;
   wrap.appendChild(cs); chat.appendChild(wrap); scroll();
 }
 async function pickDining(x) {
   S.sel.dining = x; userMsg(`Reserve ${x.name}`);
+  if (S.trip.time) { x.time = S.trip.time; crm('selection.dining', `${x.name} · ${x.time}`); return summary(); }
   S.step = 'dining_time';
   if (!await typing(500)) return;
-  botMsg('What time would you like?', ['18:00', '19:30', '21:00'].map(tm => ({ label: tm, on: () => { userMsg(tm); x.time = tm; trace('Dining agent', 'Slot held for 15 minutes', `${x.name}  ${S.trip.dineDay} ${MNAME[S.trip.mon]}  ${tm}  party: 1`); crm('selection.dining', `${x.name} · ${tm}`); summary(); } })));
-}
-function pickByIndex(i) {
-  const map = { flights: pickFlight, hotels: pickHotel, dining: pickDining };
-  const f = map[S.step]; if (!f || !S.opts[i]) return;
-  chat.querySelectorAll('.flt button, .card button').forEach(b => b.disabled = true);
-  f(S.opts[i]);
+  botMsg('What time would you like?', ['18:00', '19:30', '21:00'].map(tm => ({ label: tm, keys: { '18:00': ['1800', '6pm', '6 pm', '18 00'], '19:30': ['1930', '7 30', '7 30pm', '7 30 pm', '730pm', '19 30'], '21:00': ['2100', '9pm', '9 pm', '21 00'] }[tm], on: () => { userMsg(tm); x.time = tm; crm('selection.dining', `${x.name} · ${tm}`); summary(); } })));
 }
 
 function totals() {
@@ -585,12 +658,13 @@ async function summary() {
   S.step = 'summary';
   const r = S.trip, s = S.sel, d = DEST[r.destKey], t = totals();
   if (!await typing(900)) return;
-  let html = `<div class="hdr">🧳 Your ${d.city} trip</div><div class="itin">`;
-  if (s.flight) html += `<div class="ln"><div class="ic">✈️</div><div style="flex:1">${s.flight.air} ${s.flight.no}<br><span style="color:#667781">${r.d1}-${r.d2} ${MNAME[r.mon]} · return</span></div><div>${fmt(t.f)}</div></div>`;
-  if (s.hotel) html += `<div class="ln"><div class="ic">🏨</div><div style="flex:1">${s.hotel.name}<br><span style="color:#667781">${r.nights} nights</span></div><div>${fmt(t.h)}</div></div>`;
-  if (s.dining) html += `<div class="ln"><div class="ic">🍽️</div><div style="flex:1">${s.dining.name}<br><span style="color:#667781">${r.dineDay} ${MNAME[r.mon]} · ${s.dining.time}</span></div><div>${t.dd ? fmt(t.dd) : 'Free'}</div></div>`;
-  html += `<div class="tot"><span>Total</span><span>${fmt(t.total)}</span></div></div><div class="ftr">Prices confirmed with suppliers just now · held for 15 min</div>`;
-  botMsg(html, [{ label: 'Confirm & add traveller details', on: () => { userMsg('Confirm & add traveller details'); createOrder(); } }, { label: 'Start over', on: () => reset() }]);
+  const ttl = s.flight ? `Your ${d.city} trip` : s.hotel && s.dining ? `Your ${d.city} bookings` : s.hotel ? `Your ${d.city} hotel` : `Your table in ${d.city}`;
+  let html = `<div class="hdr">🧳 ${ttl}</div><div class="itin">`;
+  if (s.flight) html += `<div class="ln"><div class="ic">✈️</div><div style="flex:1">${s.flight.air} ${s.flight.no}<br><span style="color:#667781">${fd(r.ci)} - ${fd(r.co)} · return</span></div><div>${fmt(t.f)}</div></div>`;
+  if (s.hotel) html += `<div class="ln"><div class="ic">🏨</div><div style="flex:1">${s.hotel.name}<br><span style="color:#667781">${fd(r.ci)} - ${fd(r.co)} · ${r.nights} night${r.nights > 1 ? 's' : ''}</span></div><div>${fmt(t.h)}</div></div>`;
+  if (s.dining) html += `<div class="ln"><div class="ic">🍽️</div><div style="flex:1">${s.dining.name}<br><span style="color:#667781">${fd(r.dine)} · ${s.dining.time} · table for ${r.party || 1}</span></div><div>${t.dd ? fmt(t.dd) : 'Free'}</div></div>`;
+  html += `<div class="tot"><span>Total</span><span>${t.total ? fmt(t.total) : 'Free'}</span></div></div><div class="ftr">${t.total ? 'Prices confirmed with suppliers just now · held for 15 min' : 'No payment needed · table held for 15 min'}</div>`;
+  botMsg(html, [{ label: s.flight ? 'Confirm & add traveller details' : 'Confirm & add guest details', keys: ['confirm', 'yes', 'book', 'book it', 'proceed'], on: () => { userMsg(s.flight ? 'Confirm & add traveller details' : 'Confirm & add guest details'); createOrder(); } }, { label: 'Start over', keys: ['start over'], on: () => reset() }]);
 }
 
 async function createOrder() {
@@ -604,43 +678,58 @@ async function createOrder() {
   renderOrder(); setState('AWAITING_DETAILS');
   S.step = 'details';
   if (!await typing(600)) return;
-  botMsg('Almost there! Please confirm the traveller details for the booking.', [{ label: 'Open traveller form', on: () => openForm() }]);
+  botMsg(S.sel.flight ? 'Almost there! Please confirm the traveller details for the booking.' : 'Almost there! Please confirm the guest details for the booking.', [{ label: S.sel.flight ? 'Open traveller form' : 'Open guest form', keys: ['form', 'open form', 'details', 'open', 'yes'], on: () => openForm() }]);
 }
 function openSheet(title, html) { $('shTitle').innerHTML = title; $('shBody').innerHTML = html; $('overlay').classList.add('on'); $('sheet').classList.add('on'); }
 function closeSheet() { $('overlay').classList.remove('on'); $('sheet').classList.remove('on'); }
 function openForm() {
-  userMsg('Open traveller form');
-  openSheet('<span style="color:#008069">▣</span> Traveller details', `
-    <div style="font-size:12.5px;color:#667781;margin-bottom:12px">Prefilled from your ${BRAND} profile where available. Please check carefully - names must match your passport.</div>
-    <div class="fld"><label>Given name(s)</label><input readonly value="${TRAVELLER.first}"></div>
-    <div class="fld"><label>Surname</label><input readonly value="${TRAVELLER.last}"></div>
-    <div class="fld"><label>Date of birth</label><input readonly value="${TRAVELLER.dob}"></div>
-    <div class="fld"><label>Passport number</label><input readonly value="${TRAVELLER.passport}"><div class="hint">Encrypted and shared only with the airline. Not visible in chat.</div></div>
-    <div class="fld"><label>Email for e-tickets</label><input readonly value="${TRAVELLER.email}"></div>
-    <div class="consent"><input type="checkbox" checked> <span>I confirm these details are correct and agree to them being shared with the airline, hotel and restaurant to complete my booking.</span></div>
+  const fl = !!S.sel.flight;
+  userMsg(fl ? 'Open traveller form' : 'Open guest form');
+  openSheet(`<span style="color:#008069">▣</span> ${fl ? 'Traveller' : 'Guest'} details`, `
+    <div style="font-size:12.5px;color:#667781;margin-bottom:12px">${fl ? 'Please check carefully - names must match your passport.' : 'Name for the booking and where to send the confirmation.'} Demo only - use the sample values, not real details.</div>
+    <div class="fld"><label>Given name(s)</label><input id="tFirst" placeholder="e.g. ${TRAVELLER.first}"></div>
+    <div class="fld"><label>Surname</label><input id="tLast" placeholder="e.g. ${TRAVELLER.last}"></div>
+    ${fl ? `<div class="fld"><label>Date of birth (DD/MM/YYYY)</label><input id="tDob" placeholder="e.g. ${TRAVELLER.dob}"></div>
+    <div class="fld"><label>Passport number</label><input id="tPass" placeholder="e.g. ${TRAVELLER.passport}"><div class="hint">Encrypted and shared only with the airline.</div></div>` : `<div class="fld"><label>Mobile</label><input id="tMob" placeholder="e.g. ${TRAVELLER.mobile}"></div>`}
+    <div class="fld"><label>Email for confirmations</label><input id="tEmail" placeholder="e.g. ${TRAVELLER.email}"></div>
+    <div id="tErr" style="color:#DC2626;font-size:12px;margin:-4px 0 8px"></div>
+    <div class="consent"><input type="checkbox" checked> <span>I confirm these details are correct and agree to them being shared with ${fl ? 'the airline, hotel and restaurant' : S.sel.hotel && S.sel.dining ? 'the hotel and restaurant' : S.sel.hotel ? 'the hotel' : 'the restaurant'} to complete my booking.</span></div>
     <button class="primary" id="formSubmit">Submit</button>`);
   $('formSubmit').onclick = submitForm;
 }
 async function submitForm() {
+  const v = id => ($(id) && $(id).value || '').trim();
+  if (!v('tFirst') || !v('tLast')) { $('tErr').textContent = 'Please enter the given name and surname (e.g. Rachel / Tan).'; return; }
+  TRAVELLER.first = v('tFirst'); TRAVELLER.last = v('tLast');
+  if (v('tDob')) TRAVELLER.dob = v('tDob'); if (v('tPass')) TRAVELLER.passport = v('tPass'); if (v('tEmail')) TRAVELLER.email = v('tEmail'); if (v('tMob')) TRAVELLER.mobile = v('tMob');
   closeSheet();
-  const m = el('div', 'msg out'); m.appendChild(el('div', 'bubble', `<b>Traveller details</b><br><span style="color:#667781">Rachel Tan · passport ••••567X</span><span class="meta">${now()}<span class="ticks">✓✓</span></span>`)); chat.appendChild(m); scroll();
+  const pm = TRAVELLER.passport.slice(-4);
+  const m = el('div', 'msg out'); m.appendChild(el('div', 'bubble', `<b>${S.sel.flight ? 'Traveller' : 'Guest'} details</b><br><span style="color:#667781">${esc(TRAVELLER.first)} ${esc(TRAVELLER.last)} · ${S.sel.flight ? 'passport ••••' + esc(pm) : esc(TRAVELLER.email)}</span><span class="meta">${now()}<span class="ticks">✓✓</span></span>`)); chat.appendChild(m); scroll();
   trace('Booking & pay agent', 'Traveller details received via secure form (WhatsApp Flow) - passport tokenised, never in chat history', 'passport: tok_••••567X  dob: ••/••/1990  stored_in: order-store (SG region)');
   crm('traveller.details_captured', 'PII masked in analytics · passport tokenised');
+  if (!S.order.total) {
+    S.order.free = true; S.order.pay = 'Not required';
+    if (!await typing(600)) return;
+    botMsg('No payment needed for this reservation 🙌 Confirming it now…');
+    await sleep(500);
+    return paid(false);
+  }
   setState('PAYMENT_PENDING');
   S.order.pay = 'Payment link sent'; renderOrder();
   trace('Booking & pay agent', 'send_payment_link() → payment gateway (test mode)', `amount: ${fmt(S.order.total)}  link_ttl: 15 min  hosted page: yes (card data never in app)`);
   crm('payment.link_sent', fmt(S.order.total));
   S.step = 'payment';
   if (!await typing(700)) return;
-  botMsg(`<b>Secure payment</b><br>Total <b>${fmt(S.order.total)}</b> for order ${S.order.id}.<br><span style="color:#667781;font-size:12.5px">You'll pay on our payment provider's secure page. Link valid for 15 minutes.</span>`, [{ label: `💳 Pay ${fmt(S.order.total)}`, on: () => openPay() }]);
+  botMsg(`<b>Secure payment</b><br>Total <b>${fmt(S.order.total)}</b> for order ${S.order.id}.<br><span style="color:#667781;font-size:12.5px">You'll pay on our payment provider's secure page. Link valid for 15 minutes.</span>`, [{ label: `💳 Pay ${fmt(S.order.total)}`, keys: ['pay', 'pay now', 'yes', 'payment'], on: () => openPay() }]);
 }
 function openPay() {
   $('payBody').innerHTML = `
     <div class="merchant"><div class="mlogo">HL</div><div><b>${BRAND} Travel</b><div style="font-size:12px;color:#667781">Order ${S.order.id}</div></div></div>
-    <div style="font-size:12px;color:#667781">Amount due</div><div class="amt">${fmt(S.order.total)}</div><span class="testflag">DEMO ONLY · fields are pre-filled and locked · no real charge</span>
-    <div class="fld"><label>Card number</label><input readonly value="4242 4242 4242 4242"></div>
-    <div style="display:flex;gap:10px"><div class="fld" style="flex:1"><label>Expiry</label><input readonly value="12 / 28"></div><div class="fld" style="flex:1"><label>CVC</label><input readonly value="•••"></div></div>
-    <div class="fld"><label>Name on card</label><input readonly value="RACHEL TAN"></div>
+    <div style="font-size:12px;color:#667781">Amount due</div><div class="amt">${fmt(S.order.total)}</div><span class="testflag">DEMO · any 14+ digit number works, e.g. 4242 4242 4242 4242 · never enter a real card</span>
+    <div class="fld"><label>Card number</label><input id="cNum" inputmode="numeric" autocomplete="off" placeholder="4242 4242 4242 4242"></div>
+    <div style="display:flex;gap:10px"><div class="fld" style="flex:1"><label>Expiry (MM/YY)</label><input id="cExp" autocomplete="off" placeholder="12/28"></div><div class="fld" style="flex:1"><label>CVC</label><input id="cCvc" inputmode="numeric" autocomplete="off" placeholder="123"></div></div>
+    <div class="fld"><label>Name on card</label><input id="cName" autocomplete="off" placeholder="RACHEL TAN"></div>
+    <div id="cErr" style="color:#DC2626;font-size:12px;margin:-4px 0 8px"></div>
     <button class="paybtn" id="payNow">Pay ${fmt(S.order.total)}</button>
     <div class="secure">🔒 Card details are handled by the payment provider (PCI-DSS). ${BRAND} never sees your full card number.</div>`;
   $('webview').classList.add('on');
@@ -648,7 +737,11 @@ function openPay() {
 }
 async function payNow() {
   const run = S.run;
-  userMsg; // noop
+  const num = ($('cNum').value || '').replace(/\D/g, ''), exp = ($('cExp').value || '').trim(), cvc = ($('cCvc').value || '').trim(), nm = ($('cName').value || '').trim();
+  if (num.length < 14 || num.length > 19) { $('cErr').textContent = 'Enter a card number with at least 14 digits, e.g. 4242 4242 4242 4242.'; return; }
+  if (!/^(0[1-9]|1[0-2])\s*\/\s*\d{2}$/.test(exp)) { $('cErr').textContent = 'Enter expiry as MM/YY, e.g. 12/28.'; return; }
+  if (!/^\d{3}$/.test(cvc)) { $('cErr').textContent = 'Enter any 3-digit CVC, e.g. 123.'; return; }
+  if (!nm) { $('cErr').textContent = 'Enter the name on card, e.g. RACHEL TAN.'; return; }
   $('payBody').innerHTML = `<div class="spinner"></div><div class="center"><b>Processing payment…</b><div style="font-size:12px;color:#667781;margin-top:4px">Please don't close this page</div></div>`;
   await sleep(1600); if (!alive(run)) return;
   if (S.scenario === 'stuck') {
@@ -715,30 +808,31 @@ function statusHtml() {
     const txt = it.st === 'CONFIRMED' ? `confirmed · ${it.ref}` : it.st === 'RETRYING' ? 'switching to backup partner…' : it.st === 'BOOKING' ? 'booking…' : 'queued';
     return `${ic} ${cap(it.key)}: ${txt}`;
   };
-  return `<b>Payment received ✅ - booking now</b><div class="stat">${o.items.map(line).join('<br>')}</div>`;
+  return `<b>${o.free ? 'Confirming your reservation' : 'Payment received ✅ - booking now'}</b><div class="stat">${o.items.map(line).join('<br>')}</div>`;
 }
 function updStatus(m) { m.querySelector('.bubble').innerHTML = statusHtml() + `<span class="meta">${now()}</span>`; scroll(); }
 async function confirmation() {
   const r = S.trip, s = S.sel, d = DEST[r.destKey];
   if (!await typing(900)) return;
   const refs = Object.fromEntries(S.order.items.map(i => [i.key, i.ref]));
-  let html = `<div class="hdr">🎉 You're all booked, ${TRAVELLER.first}!</div><div class="itin">`;
-  if (s.flight) html += `<div class="ln"><div class="ic">✈️</div><div>${s.flight.air} ${s.flight.no} · ${r.d1} ${MNAME[r.mon]} ${s.flight.dep}<br><span style="color:#667781">${refs.flight} · e-ticket sent to email</span></div></div>`;
-  if (s.hotel) html += `<div class="ln"><div class="ic">🏨</div><div>${s.hotel.name} · ${r.nights} nights<br><span style="color:#667781">${refs.hotel} · check-in from 15:00</span></div></div>`;
-  if (s.dining) html += `<div class="ln"><div class="ic">🍽️</div><div>${s.dining.name} · ${r.dineDay} ${MNAME[r.mon]} ${s.dining.time}<br><span style="color:#667781">${refs.dining}</span></div></div>`;
-  html += `<div class="tot"><span>Paid</span><span>${fmt(S.order.total)}</span></div></div><div class="ftr">Order ${S.order.id} · I'll remind you 24h before your flight.</div>`;
-  botMsg(html, [{ label: '📅 Add to calendar', on: () => { userMsg('Add to calendar'); typing(400).then(ok => ok && botMsg('Calendar invites sent to rachel.tan@example.com ✅')); } }, { label: '📄 View e-ticket', on: () => { userMsg('View e-ticket'); typing(400).then(ok => ok && botMsg('📄 <b>E-ticket_' + (refs.flight || '').replace('PNR ', '') + '.pdf</b><br><span style="color:#667781;font-size:12px">PDF · 1 page · sample document</span>')); } }, { label: 'Plan another trip', on: () => { userMsg('Plan another trip'); typing(400).then(ok => { if (ok) { botMsg('Where to next? 🌏'); S.step = 'await_request'; S.sel = {}; } }); } }]);
+  let html = `<div class="hdr">🎉 ${s.flight || s.hotel ? 'You\'re all booked' : 'Your table is booked'}, ${esc(TRAVELLER.first)}!</div><div class="itin">`;
+  if (s.flight) html += `<div class="ln"><div class="ic">✈️</div><div>${s.flight.air} ${s.flight.no} · ${fd(r.ci)} ${s.flight.dep}<br><span style="color:#667781">${refs.flight} · e-ticket sent to email</span></div></div>`;
+  if (s.hotel) html += `<div class="ln"><div class="ic">🏨</div><div>${s.hotel.name} · ${fd(r.ci)} - ${fd(r.co)}<br><span style="color:#667781">${refs.hotel} · check-in from 15:00</span></div></div>`;
+  if (s.dining) html += `<div class="ln"><div class="ic">🍽️</div><div>${s.dining.name} · ${fd(r.dine)} ${s.dining.time} · ${r.party || 1} pax<br><span style="color:#667781">${refs.dining}</span></div></div>`;
+  html += `<div class="tot"><span>${S.order.free ? 'Payment' : 'Paid'}</span><span>${S.order.free ? 'Not required' : fmt(S.order.total)}</span></div></div><div class="ftr">Order ${S.order.id} · ${s.flight ? 'I\'ll remind you 24h before your flight.' : s.hotel ? 'Check-in from 15:00 - I\'ll send directions on the day.' : 'I\'ll remind you 2 hours before your table.'}</div>`;
+  const btns = [{ label: '📅 Add to calendar', keys: ['calendar', 'add to calendar'], on: () => { userMsg('Add to calendar'); typing(400).then(ok => ok && botMsg('Calendar invites sent to ' + esc(TRAVELLER.email) + ' ✅')); } }];
+  if (s.flight) btns.push({ label: '📄 View e-ticket', keys: ['ticket', 'e ticket', 'eticket', 'e-ticket'], on: () => { userMsg('View e-ticket'); typing(400).then(ok => ok && botMsg('📄 <b>E-ticket_' + (refs.flight || '').replace('PNR ', '') + '.pdf</b><br><span style="color:#667781;font-size:12px">PDF · 1 page · sample document</span>')); } });
+  else btns.push({ label: '📍 Get directions', keys: ['directions', 'map', 'location', 'address'], on: () => { userMsg('Get directions'); typing(400).then(ok => ok && botMsg('📍 <b>' + (s.dining ? s.dining.name : s.hotel.name) + '</b><br><span style="color:#667781;font-size:12px">Map link and address (sample)</span>')); } });
+  btns.push({ label: 'Book something else', keys: ['another trip', 'new trip', 'plan another', 'another', 'something else', 'book more'], on: () => { userMsg('Book something else'); typing(400).then(ok => { if (ok) { botMsg('Sure - what else can I book for you? A trip, a hotel or a table? 🌏'); S.step = 'await_request'; S.sel = {}; S.trip = null; } }); } });
+  botMsg(html, btns);
   S.step = 'done';
 }
 
 /* ============ wiring ============ */
 function reset() {
+  Object.assign(TRAVELLER, TRAVELLER_DEFAULT);
   S = freshState();
-  counts.trace = counts.crm = counts.ops = 0;
-  ['trace', 'crm', 'ops'].forEach(k => $('c-' + k).textContent = '0');
-  $('p-trace').innerHTML = '<div class="empty">Start chatting on the phone to see the agents at work.</div>';
-  $('p-crm').innerHTML = '<div class="empty">Events streamed to BI / CRM will appear here.</div>';
-  $('p-ops').innerHTML = '<div class="empty">Health monitor: all partners healthy.<br>Alerts raised by the resilience layer and watchdog appear here.</div>';
+  CHOICES = [];
   closeSheet(); $('webview').classList.remove('on');
   renderOrder(); start();
 }
@@ -748,11 +842,6 @@ $('btnReset').onclick = reset;
 $('scn').onchange = reset;
 $('shClose').onclick = closeSheet;
 $('wvClose').onclick = () => $('webview').classList.remove('on');
-$('btnPresenter').onclick = () => { document.body.classList.toggle('presenter'); $('btnPresenter').textContent = document.body.classList.contains('presenter') ? 'Show behind-the-scenes' : 'Hide behind-the-scenes'; };
-$('tabs').querySelectorAll('button').forEach(b => b.onclick = () => {
-  $('tabs').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
-  ['trace', 'order', 'crm', 'ops'].forEach(k => $('p-' + k).style.display = k === b.dataset.t ? 'block' : 'none');
-});
 reset();
 </script>
 </body>
