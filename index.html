@@ -75,6 +75,7 @@ button{font-family:inherit;cursor:pointer}
 .flt{background:#fff;border-radius:10px;box-shadow:0 1px .5px rgba(0,0,0,.13);margin:5px 0;width:300px;overflow:hidden}
 .flt .row{display:flex;justify-content:space-between;align-items:center;padding:9px 11px 4px;font-size:13px}
 .flt .t{font-size:17px;font-weight:700}
+.flt .row > div:last-child{white-space:nowrap;padding-left:8px}
 .flt .air{font-size:11.5px;color:var(--grey);padding:0 11px 8px;display:flex;justify-content:space-between}
 .flt button{width:100%;border:none;border-top:1px solid var(--line);background:#fff;color:var(--wa-blue);padding:8px;font-size:14px;font-weight:500}
 .flt button:disabled{color:#A9B4BA}
@@ -208,6 +209,8 @@ const BRAND = 'HL Assurance';
 const TRAVELLER_DEFAULT = { first: 'Rachel', last: 'Tan', dob: '14/06/1990', email: 'rachel.tan@example.com', mobile: '+65 9123 4567', passport: 'K1234567X' };
 const TRAVELLER = { first: 'Rachel', last: 'Tan', dob: '14/06/1990', email: 'rachel.tan@example.com', mobile: '+65 9123 4567', passport: 'K1234567X' };
 const DEST = {
+  singapore: { city: 'Singapore', code: 'SIN', ap: 'SIN', area: 'Marina Bay', grad: ['#DC2626','#7C3AED'] },
+  svalbard: { city: 'Svalbard (Longyearbyen)', code: 'LYR', ap: 'LYR', area: 'Longyearbyen', grad: ['#0EA5E9','#1E3A8A'] },
   tokyo:   { city: 'Tokyo', code: 'TYO', ap: 'NRT', area: 'Shinjuku', cur: 'SGD', grad: ['#7C3AED','#DB2777'] },
   osaka:   { city: 'Osaka', code: 'KIX', ap: 'KIX', area: 'Namba', grad: ['#0EA5E9','#6366F1'] },
   seoul:   { city: 'Seoul', code: 'ICN', ap: 'ICN', area: 'Myeongdong', grad: ['#059669','#0EA5E9'] },
@@ -216,16 +219,43 @@ const DEST = {
   sydney:  { city: 'Sydney', code: 'SYD', ap: 'SYD', area: 'Circular Quay', grad: ['#2563EB','#0891B2'] },
   london:  { city: 'London', code: 'LHR', ap: 'LHR', area: 'Covent Garden', grad: ['#334155','#6D28D9'] },
 };
+const ALIAS = { singapore: ['singapore', 'signapore', 'singpore', 'singapur', 'singapre'], svalbard: ['svalbard', 'longyearbyen', 'spitsbergen'], tokyo: ['tokyo'], osaka: ['osaka'], seoul: ['seoul'], bangkok: ['bangkok'], bali: ['bali', 'denpasar'], sydney: ['sydney'], london: ['london'] };
+function findKey(t) { let best = null, pos = 1e9; for (const [k, al] of Object.entries(ALIAS)) for (const a of al) { const i = t.indexOf(a); if (i >= 0 && i < pos) { pos = i; best = k; } } return best; }
+function keysInOrder(t) { const hits = []; for (const [k, al] of Object.entries(ALIAS)) for (const a of al) { const i = t.indexOf(a); if (i >= 0) { hits.push([i, k]); break; } } return hits.sort((x, y) => x[0] - y[0]).map(h => h[1]); }
 const MONTHS = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
 const MNAME = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const fmt = n => 'SGD ' + n.toLocaleString('en-SG');
 
-function flightsFor(d) {
+function flightsFor(d, okey) {
+  const o = DEST[okey || 'singapore'];
+  const pair = [okey || 'singapore', d === DEST.singapore ? 'singapore' : Object.keys(DEST).find(k => DEST[k] === d)].sort().join('-');
+  if (pair === 'singapore-svalbard') {
+    const outbound = (okey === 'svalbard');
+    return [
+      { id: 'F1', air: 'Nordic Arctic + Merlion Air', no: 'NA 401 / MA 352', dep: '11:20', arr: '17:30+1', dur: '24h 10m', stops: '1 stop · Oslo', price: 1890, tag: 'Best overall',
+        legs: outbound ? ['LYR 11:20 → OSL 14:35 · NA 401', 'OSL 22:05 → SIN 17:30+1 · MA 352'] : ['SIN 23:55 → OSL 07:20+1 · MA 351', 'OSL 15:10 → LYR 18:25 · NA 404'],
+        transit: { city: 'Oslo', dur: outbound ? '7h 30m' : '7h 50m', long: true, overnight: false }, ret: outbound ? 'SIN 23:55 → OSL 07:20+1 → LYR 18:25' : 'LYR 11:20 → OSL → SIN 17:30+1' },
+      { id: 'F2', air: 'Nordic Arctic + Merlion Air', no: 'NA 405 / MA 354', dep: '15:10', arr: '06:40+2', dur: '39h 30m', stops: '1 stop · Oslo, overnight', price: 1540, tag: 'Cheapest',
+        legs: outbound ? ['LYR 15:10 → OSL 18:20 · NA 405', 'OSL 10:15+1 → SIN 06:40+2 · MA 354'] : ['SIN 23:55 → OSL 07:20+1 · MA 351', 'OSL 09:30+2 → LYR 12:40+2 · NA 402'],
+        transit: { city: 'Oslo', dur: outbound ? '15h 55m overnight' : '26h overnight', long: true, overnight: true }, ret: outbound ? 'SIN 23:55 → OSL 07:20+1 → LYR 18:25' : 'LYR 15:10 → OSL → SIN 06:40+2' },
+      { id: 'F3', air: 'Nordic Arctic + Gulf Star', no: 'NA 401 / GS 476 / GS 942', dep: '11:20', arr: '15:10+1', dur: '21h 50m', stops: '2 stops · Oslo, Doha', price: 2240, tag: 'Fastest',
+        legs: outbound ? ['LYR 11:20 → OSL 14:35 · NA 401', 'OSL 17:25 → DOH 01:05+1 · GS 476', 'DOH 02:30+1 → SIN 15:10+1 · GS 942'] : ['SIN 20:10 → DOH 23:10 · GS 943', 'DOH 01:20+1 → OSL 07:05+1 · GS 475', 'OSL 09:30+1 → LYR 12:40+1 · NA 402'],
+        transit: { city: 'Oslo & Doha', dur: '2h 50m & 1h 25m', long: false }, ret: outbound ? 'SIN 20:10 → DOH → OSL → LYR 12:40+1' : 'LYR 11:20 → OSL → DOH → SIN 15:10+1' },
+    ].map(f => ({ ...f, from: o.ap, to: d.ap }));
+  }
   return [
     { id: 'F1', air: 'Merlion Air', no: 'MA 632', dep: '08:15', arr: '16:05', dur: '6h 50m', stops: 'Direct', ret: 'MA 633 · 17:30 → 23:40', price: 612, tag: 'Best overall' },
     { id: 'F2', air: 'Sakura Pacific', no: 'SP 012', dep: '23:55', arr: '07:45+1', dur: '6h 50m', stops: 'Direct · overnight', ret: 'SP 011 · 11:00 → 17:25', price: 548, tag: 'Cheapest direct' },
     { id: 'F3', air: 'Straits Jet', no: 'SJ 898', dep: '10:40', arr: '21:15', dur: '9h 35m', stops: '1 stop', ret: 'SJ 899 · 09:20 → 18:55', price: 455, tag: 'Lowest price' },
-  ].map(f => ({ ...f, from: 'SIN', to: d.ap }));
+  ].map(f => ({ ...f, from: o.ap, to: d.ap }));
+}
+function transitHotels(city) {
+  const ap = city.startsWith('Oslo') ? 'Oslo Airport' : city + ' Airport';
+  return [
+    { id: 'T1', name: `${ap} Garden Hotel`, stars: '★★★★', note: '3 min walk to terminal · sleep & shower', nightly: 260, tag: 'Closest', kw: ['garden', 'closest'] },
+    { id: 'T2', name: `${ap} Inn`, stars: '★★★', note: '10 min away · free hotel shuttle', nightly: 170, tag: 'Best value', kw: ['inn', 'value'], freeShuttle: true },
+    { id: 'T3', name: `${ap} Day Rooms`, stars: 'In-terminal', note: 'Day-use room · up to 8 hours', nightly: 120, tag: 'Day use', kw: ['day', 'day room', 'day use'] },
+  ];
 }
 function hotelsFor(d, area) {
   area = area || d.area;
@@ -280,9 +310,13 @@ async function typing(ms = 900) {
 }
 let CHOICES = [];
 function norm(t) { return String(t).toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(); }
+function lev(a, b) { const m = a.length, n = b.length; if (Math.abs(m - n) > 2) return 9; const d = Array.from({ length: m + 1 }, (_, i) => [i]); for (let j = 1; j <= n; j++) d[0][j] = j; for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[m][n]; }
 function matchChoice(t) {
   const n = ' ' + norm(t) + ' ';
   for (const c of CHOICES) for (const k of c.keys) { const kk = norm(k); if (!kk) continue; if (n.trim() === kk || (kk.length > 2 && n.includes(' ' + kk + ' '))) return c; }
+  // typo tolerance: whole reply or any word close to a key (e.g. "e-icket", "calender")
+  const words = n.trim().split(' ');
+  for (const c of CHOICES) for (const k of c.keys) { const kk = norm(k); if (kk.length < 5) continue; const tol = kk.length >= 8 ? 2 : 1; if (lev(n.trim(), kk) <= tol || words.some(w => w.length >= 4 && lev(w, kk) <= tol)) return c; }
   return null;
 }
 function botMsg(html, buttons) {
@@ -292,7 +326,7 @@ function botMsg(html, buttons) {
     const b = el('div', 'btns'); const newChoices = [];
     buttons.forEach(bt => {
       const x = el('button', null, bt.label);
-      x.onclick = () => { if (S.busy || x.disabled) return; b.querySelectorAll('button').forEach(y => y.disabled = true); x.classList.add('chosen'); x.disabled = true; CHOICES = []; bt.on(); };
+      x.onclick = () => { if (S.busy || x.disabled) return; if (bt.persist) { bt.on(); return; } b.querySelectorAll('button').forEach(y => y.disabled = true); x.classList.add('chosen'); x.disabled = true; CHOICES = []; bt.on(); };
       b.appendChild(x);
       newChoices.push({ keys: [bt.label.replace(/[^\w\s:,']/g, '')].concat(bt.keys || []), fire: () => x.click() });
     });
@@ -385,7 +419,7 @@ const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); r
 const fd = d => d ? `${d.getDate()} ${MNAME[d.getMonth()]}` : '';
 const nightsBetween = (a, b) => Math.max(1, Math.round((b - a) / 86400000));
 function dayIn(day, mon) { const d = new Date(TODAY.getFullYear(), mon, day); if (d < TODAY) d.setFullYear(d.getFullYear() + 1); return d; }
-const AREAS = { tokyo: ['shinjuku', 'shibuya', 'ginza', 'asakusa', 'roppongi'], seoul: ['myeongdong', 'gangnam', 'hongdae', 'itaewon'], bangkok: ['sukhumvit', 'silom', 'riverside', 'siam'], bali: ['seminyak', 'ubud', 'kuta', 'canggu', 'nusa dua'], osaka: ['namba', 'umeda'], sydney: ['circular quay', 'darling harbour'], london: ['covent garden', 'soho'] };
+const AREAS = { singapore: ['marina bay', 'orchard', 'sentosa', 'changi', 'clarke quay'], tokyo: ['shinjuku', 'shibuya', 'ginza', 'asakusa', 'roppongi'], seoul: ['myeongdong', 'gangnam', 'hongdae', 'itaewon'], bangkok: ['sukhumvit', 'silom', 'riverside', 'siam'], bali: ['seminyak', 'ubud', 'kuta', 'canggu', 'nusa dua'], osaka: ['namba', 'umeda'], sydney: ['circular quay', 'darling harbour'], london: ['covent garden', 'soho'] };
 const NUMW = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 };
 function parseTime(t) {
   let m = t.match(/\b(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)\b/);
@@ -407,20 +441,36 @@ function parseDates(t, r) {
 }
 function parse(text) {
   const t = text.toLowerCase();
-  const key = Object.keys(DEST).find(k => t.includes(k));
-  const r = { destKey: key || null };
+  let key = null, origin = null;
+  const fm = t.match(/from\s+(.+?)\s+to\s+(.+)/);
+  const fromOnly = t.match(/\b(?:from|departing|leaving)\s+([a-z ]+)/);
+  const toOnly = t.match(/\b(?:to|for|in|at|visit|visiting)\s+([a-z ]+)/);
+  if (fm) { origin = findKey(fm[1]); key = findKey(fm[2]); }
+  else {
+    const ks = keysInOrder(t);
+    if (ks.length >= 2 && /\bto\b/.test(t)) { origin = ks[0]; key = ks[1]; }
+    else if (ks.length === 1 && fromOnly && findKey(fromOnly[1]) === ks[0] && !(toOnly && findKey(toOnly[1]) === ks[0] && toOnly.index > fromOnly.index)) { origin = ks[0]; key = null; }
+    else key = ks[0] || null;
+  }
+  const r = { destKey: key || null, originKey: origin || null };
   r.inCity = /\b(i am|i'm|im|we are|we're|already|currently|staying|now|here)\s+(in|at)\b|\bi'm in\b|\bin town\b/.test(t);
   r.wantFlight = /flight|fly|flying|plane|air ticket|airfare/.test(t) && !r.inCity;
+  r.wantTransit = /stay ?over|stop ?over|lay ?over|transit|long connection/.test(t);
+  r.wantShuttle = /shuttle|transfer|pick ?up|airport ride|taxi|ride between/.test(t);
   r.wantHotel = /hotel|\bstay(ing)? (at|in) a\b|\bnights?\b|accommodation|\brooms?\b/.test(t);
+  if (r.wantTransit && !/hotel (in|near|at) (?!the airport)/.test(t)) r.wantHotel = false;
+  if (r.wantTransit || r.wantShuttle) r.wantFlight = true;
   r.wantDine = /dinner|lunch|restaurant|table|eat|sushi|ramen|food|reservation/.test(t);
   if (!r.wantFlight && !r.wantHotel && !r.wantDine && !r.inCity && (r.destKey || /trip|holiday|travel|visit|weekend|getaway/.test(t)) && /trip|holiday|travel|visit|weekend|getaway|go to|going to/.test(t)) { r.wantFlight = r.wantHotel = r.wantDine = true; }
   r.cuisine = ['sushi', 'ramen', 'italian', 'thai', 'korean', 'seafood', 'balinese'].find(c => t.includes(c)) || null;
   r.meal = /lunch/.test(t) ? 'lunch' : 'dinner';
+  r.oneWay = /one ?-?way|single|no return/.test(t);
   if (key) { const a = (AREAS[key] || []).find(x => t.includes(x)); if (a) r.area = a; }
   const p = t.match(/table for\s*(\d+|one|two|three|four|five|six)/) || t.match(/(\d+|two|three|four|five|six)\s*(?:people|pax|persons|guests|of us)/);
   if (p) r.party = NUMW[p[1]] || +p[1];
   r.time = r.wantDine ? parseTime(t) : null;
   parseDates(t, r);
+  if (r.oneWay && !r.ci) { const sd = t.match(/(\d{1,2})(?:st|nd|rd|th)?\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/); if (sd) r.ci = dayIn(+sd[1], MONTHS.indexOf(sd[2])); else if (/tomorrow/.test(t)) r.ci = addDays(TODAY, 1); if (r.ci) r.co = r.ci; }
   return r;
 }
 
@@ -450,9 +500,22 @@ async function handleText(text) {
 
   switch (S.step) {
     case 'consent': if (!await typing(500)) return; botMsg('To continue, please reply <b>I agree</b> (or read the privacy notice first).'); return;
-    case 'await_request': case 'done': return planTrip(text);
+    case 'done': {
+      const pr = parse(text);
+      if (pr.destKey || pr.wantFlight || pr.wantHotel || pr.wantDine) { CHOICES = []; return planTrip(text); }
+      if (!await typing(500)) return;
+      botMsg('Your booking is confirmed 👍 You can reply <b>calendar</b>, <b>ticket</b>' + (S.sel && S.sel.flight ? '' : ' / <b>directions</b>') + ' or <b>something else</b> - or just tell me what else to book.');
+      return;
+    }
+    case 'await_request': return planTrip(text);
     case 'await_dates': return gotDates(text);
     case 'await_dine_date': return gotDineDate(text);
+    case 'await_kind': S.step = 'await_request'; S.trip = null; return planTrip(text);
+    case 'await_origin': {
+      const k = findKey(text.toLowerCase());
+      if (!k || k === S.trip.destKey) { if (!await typing(400)) return; botMsg('Sorry, which city are you flying from? In this demo: Svalbard, Tokyo, Seoul, Bangkok or Bali.'); return; }
+      S.trip.originKey = k; return proceed();
+    }
     case 'await_what': {
       const tt = text.toLowerCase();
       if (/both/.test(tt)) { S.skipEcho = true; return gotWhat('both'); }
@@ -476,10 +539,11 @@ async function planTrip(text) {
   const r = parse(text);
   if (prev && !prev.destKey && S.step === 'await_request') {
     if (!r.wantFlight && !r.wantHotel && !r.wantDine) { r.wantFlight = prev.wantFlight; r.wantHotel = prev.wantHotel; r.wantDine = prev.wantDine; }
-    ['ci', 'co', 'dine', 'time', 'party', 'cuisine', 'area', 'meal'].forEach(k => { if (r[k] == null && prev[k] != null) r[k] = prev[k]; });
+    ['ci', 'co', 'dine', 'time', 'party', 'cuisine', 'area', 'meal', 'originKey', 'wantTransit', 'wantShuttle', 'oneWay'].forEach(k => { if (r[k] == null && prev[k] != null) r[k] = prev[k]; });
     r.inCity = r.inCity || prev.inCity;
     if (r.inCity) r.wantFlight = false;
   }
+  if (!r.destKey && !r.originKey && !r.wantFlight && !r.wantHotel && !r.wantDine && !r.inCity && !(prev && !prev.destKey && S.step === 'await_request' && (prev.wantFlight || prev.wantHotel || prev.wantDine))) return askWhat('Happy to help! What would you like to book?');
   S.trip = r;
   trace('Intent agent', 'Classified intent and extracted entities', JSON.stringify({ intent: r.wantFlight ? 'plan_trip' : r.wantHotel && r.wantDine ? 'book_hotel_and_table' : r.wantHotel ? 'book_hotel' : r.wantDine ? 'book_table' : 'unclear', destination: r.destKey ? DEST[r.destKey].city : null, already_there: !!r.inCity, check_in: r.ci ? fd(r.ci) : null, check_out: r.co ? fd(r.co) : null, dining: r.wantDine ? { date: r.dine ? fd(r.dine) : null, time: r.time || null, party: r.party || 1, cuisine: r.cuisine || 'any' } : false }, null, 1));
   crm('trip.intent_captured', `${r.destKey ? DEST[r.destKey].city : 'tbc'} · ${[r.wantFlight && 'flight', r.wantHotel && 'hotel', r.wantDine && 'dining'].filter(Boolean).join(' + ') || 'tbc'}`);
@@ -489,11 +553,22 @@ async function proceed() {
   const r = S.trip;
   if (!r.destKey) {
     if (!await typing(700)) return;
-    botMsg(r.inCity || (!r.wantFlight && (r.wantHotel || r.wantDine)) ? 'Which city are you in?' : 'Where would you like to go?');
-    chips(['Tokyo', 'Seoul', 'Bangkok', 'Bali']);
+    if (r.wantFlight && r.originKey) {
+      botMsg(`Where would you like to fly to from ${DEST[r.originKey].city.split(' ')[0]}?`);
+      chips(['Singapore', 'Tokyo', 'Seoul', 'Bangkok', 'Bali', 'Svalbard'].filter(c => findKey(c.toLowerCase()) !== r.originKey));
+    } else {
+      botMsg(r.inCity || (!r.wantFlight && (r.wantHotel || r.wantDine)) ? 'Which city are you in?' : 'Where would you like to go?');
+      chips(['Singapore', 'Tokyo', 'Seoul', 'Bangkok', 'Bali']);
+    }
     S.step = 'await_request'; return;
   }
   const d = DEST[r.destKey];
+  if (r.wantFlight && (!r.originKey ? r.destKey === 'singapore' : r.originKey === r.destKey)) {
+    if (!await typing(700)) return;
+    botMsg(`Where will you be flying from to ${d.city}?`);
+    chips(['Svalbard', 'Tokyo', 'Bangkok', 'Bali']);
+    S.step = 'await_origin'; return;
+  }
   if (!r.wantFlight && !r.wantHotel && !r.wantDine) {
     if (!await typing(700)) return;
     botMsg(`What would you like me to book in ${d.city}?`, [
@@ -501,6 +576,14 @@ async function proceed() {
       { label: '🍽️ A restaurant table', keys: ['table', 'restaurant', 'dinner', 'lunch', 'eat'], on: () => gotWhat('table') },
       { label: 'Both', keys: ['both'], on: () => gotWhat('both') }]);
     S.step = 'await_what'; return;
+  }
+  if (r.oneWay && r.wantFlight && !r.wantHotel) {
+    if (!r.ci) {
+      if (!await typing(700)) return;
+      botMsg(`Which date would you like to fly to ${d.city}?`); chips(['12 Mar', '19 Mar', '2 Apr']);
+      S.step = 'await_dates'; return;
+    }
+    r.co = r.co || r.ci;
   }
   if ((r.wantFlight || r.wantHotel) && !(r.ci && r.co)) {
     if (!await typing(700)) return;
@@ -518,6 +601,26 @@ async function proceed() {
   }
   return confirmPax();
 }
+async function askWhat(prompt) {
+  if (!await typing(500)) return;
+  S.sel = {}; S.trip = null;
+  botMsg(prompt || 'What would you like to book?', [
+    { label: '✈️ Flight', keys: ['flight', 'flights', 'fly', 'air'], on: () => startKind('flight') },
+    { label: '🏨 Hotel', keys: ['hotel', 'room', 'stay', 'accommodation'], on: () => startKind('hotel') },
+    { label: '🍽️ Restaurant table', keys: ['restaurant', 'table', 'dinner', 'lunch', 'eat', 'dining'], on: () => startKind('table') },
+    { label: '🧳 Full trip', keys: ['trip', 'full trip', 'everything', 'all'], on: () => startKind('trip') }]);
+  S.step = 'await_kind';
+}
+async function startKind(k) {
+  userMsg({ flight: '✈️ Flight', hotel: '🏨 Hotel', table: '🍽️ Restaurant table', trip: '🧳 Full trip' }[k]);
+  S.trip = { destKey: null, originKey: null, wantFlight: k === 'flight' || k === 'trip', wantHotel: k === 'hotel' || k === 'trip', wantDine: k === 'table' || k === 'trip', inCity: k === 'hotel' || k === 'table' };
+  S.step = 'await_request';
+  if (!await typing(600)) return;
+  if (k === 'flight') { botMsg('Where are you flying, and when?<br><i>e.g. "Return flight from Singapore to Tokyo 12-16 Mar"</i>'); chips(['Return flight from Singapore to Tokyo 12-16 Mar', 'Return flight from Singapore', 'One-way flight to Bali']); }
+  else if (k === 'hotel') { botMsg('Which city, and when?<br><i>e.g. "Seoul near Myeongdong, tonight for 2 nights"</i>'); chips(['Seoul near Myeongdong, tonight for 2 nights', 'Bangkok, tomorrow for 3 nights', 'Singapore']); }
+  else if (k === 'table') { botMsg('Which city, and when?<br><i>e.g. "Bangkok, Thai dinner for 2 tonight at 7:30pm"</i>'); chips(['Bangkok, Thai dinner for 2 tonight at 7:30pm', 'Tokyo, sushi tomorrow at 7pm', 'Bali']); }
+  else { botMsg('Tell me about your trip - where, when and what you need.'); chips(['Return flight Singapore to Tokyo 12-16 March, hotel near Shinjuku and a sushi dinner on the 13th']); }
+}
 async function gotWhat(w) {
   userMsg({ hotel: '🏨 A hotel', table: '🍽️ A restaurant table', both: 'Both' }[w]);
   S.trip.wantHotel = w !== 'table'; S.trip.wantDine = w !== 'hotel'; S.trip.wantFlight = false;
@@ -526,6 +629,8 @@ async function gotWhat(w) {
 async function gotDates(text) {
   const tmp = { wantHotel: S.trip.wantHotel, wantDine: false, inCity: true };
   parseDates(text.toLowerCase(), tmp);
+  if (S.trip.oneWay && !tmp.ci) { const sd = text.toLowerCase().match(/(\d{1,2})(?:st|nd|rd|th)?\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/); if (sd) { tmp.ci = dayIn(+sd[1], MONTHS.indexOf(sd[2])); } else if (/tomorrow/.test(text.toLowerCase())) tmp.ci = addDays(TODAY, 1); }
+  if (S.trip.oneWay && tmp.ci && !tmp.co) tmp.co = tmp.ci;
   if (!(tmp.ci && tmp.co)) { if (!await typing(500)) return; botMsg(S.trip.wantFlight ? 'Sorry, I didn\'t catch the dates. Try something like "12-16 Mar".' : 'Sorry, I didn\'t catch that. Try "Tonight, 2 nights" or "12-16 Mar".'); return; }
   S.trip.ci = tmp.ci; S.trip.co = tmp.co;
   trace('Intent agent', 'Missing slot filled: dates', `check_in: ${fd(tmp.ci)}  check_out: ${fd(tmp.co)}`);
@@ -549,7 +654,9 @@ async function confirmPax() {
   const party = r.party || 1;
   if (!await typing(800)) return;
   let html = `Here's what I have${r.inCity ? ` for you in <b>${d.city}</b>` : ''}:<br>`;
-  if (r.wantFlight) html += `<br>✈️ Singapore → ${d.city}, <b>${fd(r.ci)} - ${fd(r.co)}</b> (return)`;
+  if (r.wantFlight) html += `<br>✈️ ${DEST[r.originKey || 'singapore'].city} → ${d.city}, <b>${r.oneWay ? fd(r.ci) : fd(r.ci) + ' - ' + fd(r.co)}</b> (${r.oneWay ? 'one way' : 'return'})`;
+  if (r.wantTransit) html += `<br>🛏️ Stopover stay if a connection is long`;
+  if (r.wantShuttle) html += `<br>🚐 Shuttle between the stopover hotel and the airport`;
   if (r.wantHotel) html += `<br>🏨 Hotel near <b>${cap(r.area)}</b>, check-in <b>${fd(r.ci)}</b>, ${r.nights} night${r.nights > 1 ? 's' : ''}`;
   if (r.wantDine) html += `<br>🍽️ ${r.cuisine ? cap(r.cuisine) + ' ' : ''}${(r.meal || 'dinner')} on <b>${fd(r.dine)}</b>${r.time ? ` at <b>${r.time}</b>` : ''}, table for ${party}`;
   const solo = r.wantFlight || r.wantHotel;
@@ -577,12 +684,12 @@ async function showFlights() {
   S.step = 'flights';
   const r = S.trip, d = DEST[r.destKey];
   if (!await typing(700)) return;
-  botMsg(`<b>✈️ Flights · Singapore ⇄ ${d.city}</b><br>${fd(r.ci)} out · ${fd(r.co)} back · 1 adult · economy`);
-  const fl = flightsFor(d); S.opts = fl;
+  botMsg(`<b>✈️ Flights · ${DEST[r.originKey || 'singapore'].city} ${r.oneWay ? '→' : '⇄'} ${d.city}</b><br>${fd(r.ci)} out${r.oneWay ? ' · one way' : ' · ' + fd(r.co) + ' back'} · 1 adult · economy`);
+  const fl = flightsFor(d, r.originKey).map(f => r.oneWay ? { ...f, price: Math.round(f.price * 0.55), ret: null } : f); S.opts = fl;
   const wrap = el('div', 'msg in'); const nc = [];
   fl.forEach((f, i) => {
     const c = el('div', 'flt');
-    c.innerHTML = `<div class="row"><div><div class="t">${f.dep} → ${f.arr}</div><div style="font-size:11.5px;color:#667781">SIN → ${f.to} · ${f.dur} · ${f.stops}</div></div><div style="text-align:right"><div style="font-weight:700;color:#008069;font-size:15px">${fmt(f.price)}</div><div style="font-size:10.5px;color:#667781">return, per adult</div></div></div><div class="air"><span>${f.air} ${f.no}</span><span>${f.tag}</span></div><div class="air" style="padding-top:0"><span>Return: ${f.ret}</span></div>`;
+    c.innerHTML = f.legs ? `<div class="row"><div><div class="t">${f.dep} → ${f.arr}</div><div style="font-size:11.5px;color:#667781">${f.from} → ${f.to} · ${f.dur} · ${f.stops}</div></div><div style="text-align:right"><div style="font-weight:700;color:#008069;font-size:15px">${fmt(f.price)}</div><div style="font-size:10.5px;color:#667781">${f.ret ? 'return' : 'one way'}, per adult</div></div></div><div class="air" style="display:block">${f.legs.map(l => '• ' + l).join('<br>')}</div><div class="air"><span style="color:${f.transit.long ? '#B45309' : '#0B7A4B'};font-weight:600">⏱ ${f.transit.dur} transit in ${f.transit.city}</span><span>${f.tag}</span></div>${f.ret ? `<div class="air" style="padding-top:0"><span>Return: ${f.ret}</span></div>` : ''}` : `<div class="row"><div><div class="t">${f.dep} → ${f.arr}</div><div style="font-size:11.5px;color:#667781">${f.from} → ${f.to} · ${f.dur} · ${f.stops}</div></div><div style="text-align:right"><div style="font-weight:700;color:#008069;font-size:15px">${fmt(f.price)}</div><div style="font-size:10.5px;color:#667781">${f.ret ? 'return' : 'one way'}, per adult</div></div></div><div class="air"><span>${f.air} ${f.no}</span><span>${f.tag}</span></div>${f.ret ? `<div class="air" style="padding-top:0"><span>Return: ${f.ret}</span></div>` : ''}`;
     const b = el('button', null, `Select option ${i + 1}`);
     b.onclick = () => { if (b.disabled) return; wrap.querySelectorAll('button').forEach(x => x.disabled = true); b.textContent = '✓ Selected'; CHOICES = []; pickFlight(f); };
     c.appendChild(b); wrap.appendChild(c);
@@ -592,11 +699,56 @@ async function showFlights() {
   chat.appendChild(wrap); scroll();
 }
 async function pickFlight(f) {
-  S.sel.flight = f; userMsg(`Option: ${f.air} ${f.no} (${fmt(f.price)})`);
+  S.sel.flight = f; userMsg(`Option ${f.id.slice(1)}: ${f.no} (${fmt(f.price)})`);
   crm('selection.flight', `${f.air} ${f.no} · ${fmt(f.price)}`);
+  if (S.trip.wantTransit || S.trip.wantShuttle) return transitStep();
+  return afterFlight();
+}
+function afterFlight() {
   if (S.trip.wantHotel) return showHotels();
   if (S.trip.wantDine) return showDining();
   return summary();
+}
+async function transitStep() {
+  const f = S.sel.flight;
+  if (!f.transit || !f.transit.long) {
+    if (!await typing(700)) return;
+    botMsg(f.transit ? `Good news - your connections in ${f.transit.city} are short (${f.transit.dur}), so you won't need a stopover stay or shuttle. ✈️` : `Good news - this is a direct flight, so there's no transit and you won't need a stopover stay or shuttle. ✈️`);
+    return afterFlight();
+  }
+  S.step = 'transit';
+  if (!await typing(800)) return;
+  botMsg(`<b>🛏️ Stopover in ${f.transit.city}</b> · ${f.transit.dur} transit${f.transit.overnight ? ' · 1 night' : ' · day use'}<br><span style="color:#667781;font-size:12.5px">Here are places to rest near the airport - swipe →</span>`);
+  const hs = transitHotels(f.transit.city); if (!f.transit.overnight) hs.unshift(hs.pop());
+  S.opts = hs;
+  const wrap = el('div', 'msg in'); const cs = el('div', 'cards'); const nc = [];
+  hs.forEach((h, i) => {
+    const c = el('div', 'card');
+    c.innerHTML = `<div class="img" style="background:linear-gradient(135deg,#0EA5E9,#1E3A8A)">${h.stars}</div><div class="body"><b>${h.name}</b><br><span style="color:#667781">${h.note}</span><div class="price">${fmt(h.nightly)} <span style="font-size:11px;color:#667781;font-weight:400">${h.id === 'T3' ? 'per stay' : '/ night'}</span></div><span class="tag">${h.tag}</span></div>`;
+    const b = el('button', null, 'Choose this stay');
+    b.onclick = () => { if (b.disabled) return; cs.querySelectorAll('button').forEach(x => x.disabled = true); b.textContent = '✓ Chosen'; CHOICES = []; pickTransit(h); };
+    c.appendChild(b); cs.appendChild(c);
+    nc.push({ keys: [String(i + 1), 'option ' + (i + 1), ['first', 'second', 'third'][i], h.name].concat(h.kw), fire: () => b.click() });
+  });
+  const skip = el('div', 'btns'); const sb = el('button', null, 'No stopover stay needed'); skip.appendChild(sb);
+  sb.onclick = () => { if (sb.disabled) return; sb.disabled = true; cs.querySelectorAll('button').forEach(x => x.disabled = true); CHOICES = []; userMsg('No stopover stay needed'); afterFlight(); };
+  nc.push({ keys: ['no', 'skip', 'none', 'no stay', 'not needed'], fire: () => sb.click() });
+  CHOICES = nc;
+  wrap.appendChild(cs); wrap.appendChild(skip); chat.appendChild(wrap); scroll();
+}
+async function pickTransit(h) {
+  S.sel.transit = h; userMsg(`${h.name} (${fmt(h.nightly)})`);
+  crm('selection.transit_stay', `${h.name} · ${S.sel.flight.transit.city}`);
+  if (!S.trip.wantShuttle) return afterFlight();
+  if (h.id === 'T3') { if (!await typing(600)) return; botMsg('Your day room is inside the terminal, so you won\'t need a shuttle. 👍'); return afterFlight(); }
+  S.step = 'shuttle';
+  if (!await typing(700)) return;
+  const opts = [
+    { id: 'S1', name: 'Shared airport shuttle', note: 'Every 20 min · 10-15 min ride · both ways', price: 24 },
+    { id: 'S2', name: 'Private transfer', note: 'Driver meets you at arrivals · both ways', price: 90 },
+  ];
+  if (h.freeShuttle) opts.unshift({ id: 'S0', name: 'Hotel\'s free shuttle', note: 'Included with your stay · every 30 min', price: 0 });
+  botMsg(`<b>🚐 Getting between the airport and ${h.name}</b>`, opts.map((o, i) => ({ label: `${o.name} · ${o.price ? fmt(o.price) : 'Free'}`, keys: [String(i + 1), o.name, o.id === 'S2' ? 'private' : o.id === 'S1' ? 'shared' : 'free'], on: () => { userMsg(`${o.name} (${o.price ? fmt(o.price) : 'Free'})`); S.sel.transfer = o; crm('selection.transfer', `${o.name}`); afterFlight(); } })));
 }
 async function showHotels() {
   S.step = 'hotels';
@@ -652,15 +804,18 @@ async function pickDining(x) {
 function totals() {
   const r = S.trip, s = S.sel;
   const f = s.flight ? s.flight.price : 0, h = s.hotel ? s.hotel.nightly * r.nights : 0, dd = s.dining ? s.dining.deposit : 0;
-  return { f, h, dd, total: f + h + dd };
+  const tr = s.transit ? s.transit.nightly : 0, sh = s.transfer ? s.transfer.price : 0;
+  return { f, h, dd, tr, sh, total: f + h + dd + tr + sh };
 }
 async function summary() {
   S.step = 'summary';
   const r = S.trip, s = S.sel, d = DEST[r.destKey], t = totals();
   if (!await typing(900)) return;
-  const ttl = s.flight ? `Your ${d.city} trip` : s.hotel && s.dining ? `Your ${d.city} bookings` : s.hotel ? `Your ${d.city} hotel` : `Your table in ${d.city}`;
+  const ttl = s.flight ? `Your ${s.flight.from === 'SIN' ? d.city : d.city + ' (from ' + DEST[S.trip.originKey].city.split(' ')[0] + ')'} trip` : s.hotel && s.dining ? `Your ${d.city} bookings` : s.hotel ? `Your ${d.city} hotel` : `Your table in ${d.city}`;
   let html = `<div class="hdr">🧳 ${ttl}</div><div class="itin">`;
-  if (s.flight) html += `<div class="ln"><div class="ic">✈️</div><div style="flex:1">${s.flight.air} ${s.flight.no}<br><span style="color:#667781">${fd(r.ci)} - ${fd(r.co)} · return</span></div><div>${fmt(t.f)}</div></div>`;
+  if (s.flight) html += `<div class="ln"><div class="ic">✈️</div><div style="flex:1">${s.flight.air} ${s.flight.no}<br><span style="color:#667781">${s.flight.from} ${r.oneWay ? '→' : '⇄'} ${s.flight.to} · ${r.oneWay ? fd(r.ci) + ' · one way' : fd(r.ci) + ' - ' + fd(r.co) + ' · return'}</span></div><div>${fmt(t.f)}</div></div>`;
+  if (s.transit) html += `<div class="ln"><div class="ic">🛏️</div><div style="flex:1">${s.transit.name}<br><span style="color:#667781">Stopover in ${s.flight.transit.city} · ${s.flight.transit.dur}</span></div><div>${fmt(t.tr)}</div></div>`;
+  if (s.transfer) html += `<div class="ln"><div class="ic">🚐</div><div style="flex:1">${s.transfer.name}<br><span style="color:#667781">Airport ⇄ hotel, both ways</span></div><div>${t.sh ? fmt(t.sh) : 'Free'}</div></div>`;
   if (s.hotel) html += `<div class="ln"><div class="ic">🏨</div><div style="flex:1">${s.hotel.name}<br><span style="color:#667781">${fd(r.ci)} - ${fd(r.co)} · ${r.nights} night${r.nights > 1 ? 's' : ''}</span></div><div>${fmt(t.h)}</div></div>`;
   if (s.dining) html += `<div class="ln"><div class="ic">🍽️</div><div style="flex:1">${s.dining.name}<br><span style="color:#667781">${fd(r.dine)} · ${s.dining.time} · table for ${r.party || 1}</span></div><div>${t.dd ? fmt(t.dd) : 'Free'}</div></div>`;
   html += `<div class="tot"><span>Total</span><span>${t.total ? fmt(t.total) : 'Free'}</span></div></div><div class="ftr">${t.total ? 'Prices confirmed with suppliers just now · held for 15 min' : 'No payment needed · table held for 15 min'}</div>`;
@@ -670,7 +825,9 @@ async function summary() {
 async function createOrder() {
   const t = totals();
   S.order = { id: 'HLC-' + new Date().getFullYear() + '-' + Math.floor(1000 + Math.random() * 9000), state: 'CREATED', total: t.total, items: [] };
-  if (S.sel.flight) S.order.items.push({ key: 'flight', icon: '✈️', label: `${S.sel.flight.no} SIN⇄${S.sel.flight.to}`, supplier: 'Flight supplier A', st: 'NEW' });
+  if (S.sel.transit) S.order.items.push({ key: 'transit', icon: '🛏️', label: S.sel.transit.name, supplier: 'Hotel supplier A', st: 'NEW' });
+  if (S.sel.transfer) S.order.items.push({ key: 'transfer', icon: '🚐', label: S.sel.transfer.name, supplier: 'Transfer supplier (mock)', st: 'NEW' });
+  if (S.sel.flight) S.order.items.unshift({ key: 'flight', icon: '✈️', label: `${S.sel.flight.no} ${S.sel.flight.from}⇄${S.sel.flight.to}`, supplier: 'Flight supplier A', st: 'NEW' });
   if (S.sel.hotel) S.order.items.push({ key: 'hotel', icon: '🏨', label: S.sel.hotel.name, supplier: 'Hotel supplier A', st: 'NEW' });
   if (S.sel.dining) S.order.items.push({ key: 'dining', icon: '🍽️', label: `${S.sel.dining.name} ${S.sel.dining.time}`, supplier: 'Reservation svc (mock)', st: 'NEW' });
   trace('Booking & pay agent', 'create_order() → order service', `order: ${S.order.id}  items: ${S.order.items.length}  total: ${fmt(t.total)}  idempotency_key: ik-${Math.random().toString(36).slice(2, 10)}`);
@@ -727,7 +884,7 @@ function openPay() {
     <div class="merchant"><div class="mlogo">HL</div><div><b>${BRAND} Travel</b><div style="font-size:12px;color:#667781">Order ${S.order.id}</div></div></div>
     <div style="font-size:12px;color:#667781">Amount due</div><div class="amt">${fmt(S.order.total)}</div><span class="testflag">DEMO · any 14+ digit number works, e.g. 4242 4242 4242 4242 · never enter a real card</span>
     <div class="fld"><label>Card number</label><input id="cNum" inputmode="numeric" autocomplete="off" placeholder="4242 4242 4242 4242"></div>
-    <div style="display:flex;gap:10px"><div class="fld" style="flex:1"><label>Expiry (MM/YY)</label><input id="cExp" autocomplete="off" placeholder="12/28"></div><div class="fld" style="flex:1"><label>CVC</label><input id="cCvc" inputmode="numeric" autocomplete="off" placeholder="123"></div></div>
+    <div style="display:flex;gap:10px"><div class="fld" style="flex:1"><label>Expiry (MM/YY)</label><input id="cExp" autocomplete="off" placeholder="12/28"></div><div class="fld" style="flex:1"><label>CVC</label><input id="cCvc" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="•••"></div></div>
     <div class="fld"><label>Name on card</label><input id="cName" autocomplete="off" placeholder="RACHEL TAN"></div>
     <div id="cErr" style="color:#DC2626;font-size:12px;margin:-4px 0 8px"></div>
     <button class="paybtn" id="payNow">Pay ${fmt(S.order.total)}</button>
@@ -791,7 +948,7 @@ async function paid(viaWatchdog) {
       it.supplier = 'Hotel supplier B (fallback)';
       ops('ok', 'Fallback succeeded', `Room confirmed via supplier B for ${S.order.id}`);
     }
-    it.st = 'CONFIRMED'; it.ref = { flight: 'PNR ' + rnd(6), hotel: 'HC-' + rnd(7), dining: 'TB-' + rnd(5) }[it.key];
+    it.st = 'CONFIRMED'; it.ref = { flight: 'PNR ' + rnd(6), hotel: 'HC-' + rnd(7), dining: 'TB-' + rnd(5), transit: 'TH-' + rnd(6), transfer: 'TR-' + rnd(5) }[it.key];
     renderOrder(); updStatus(status);
     trace('Status agent', `on_booking_event: ${it.key} CONFIRMED → traveller updated`, `ref: ${it.ref}`);
     crm(`booking.${it.key}.confirmed`, it.ref);
@@ -817,13 +974,15 @@ async function confirmation() {
   const refs = Object.fromEntries(S.order.items.map(i => [i.key, i.ref]));
   let html = `<div class="hdr">🎉 ${s.flight || s.hotel ? 'You\'re all booked' : 'Your table is booked'}, ${esc(TRAVELLER.first)}!</div><div class="itin">`;
   if (s.flight) html += `<div class="ln"><div class="ic">✈️</div><div>${s.flight.air} ${s.flight.no} · ${fd(r.ci)} ${s.flight.dep}<br><span style="color:#667781">${refs.flight} · e-ticket sent to email</span></div></div>`;
+  if (s.transit) html += `<div class="ln"><div class="ic">🛏️</div><div>${s.transit.name} · stopover in ${s.flight.transit.city}<br><span style="color:#667781">${refs.transit}</span></div></div>`;
+  if (s.transfer) html += `<div class="ln"><div class="ic">🚐</div><div>${s.transfer.name} · airport ⇄ hotel<br><span style="color:#667781">${refs.transfer} · driver details 24h before</span></div></div>`;
   if (s.hotel) html += `<div class="ln"><div class="ic">🏨</div><div>${s.hotel.name} · ${fd(r.ci)} - ${fd(r.co)}<br><span style="color:#667781">${refs.hotel} · check-in from 15:00</span></div></div>`;
   if (s.dining) html += `<div class="ln"><div class="ic">🍽️</div><div>${s.dining.name} · ${fd(r.dine)} ${s.dining.time} · ${r.party || 1} pax<br><span style="color:#667781">${refs.dining}</span></div></div>`;
   html += `<div class="tot"><span>${S.order.free ? 'Payment' : 'Paid'}</span><span>${S.order.free ? 'Not required' : fmt(S.order.total)}</span></div></div><div class="ftr">Order ${S.order.id} · ${s.flight ? 'I\'ll remind you 24h before your flight.' : s.hotel ? 'Check-in from 15:00 - I\'ll send directions on the day.' : 'I\'ll remind you 2 hours before your table.'}</div>`;
-  const btns = [{ label: '📅 Add to calendar', keys: ['calendar', 'add to calendar'], on: () => { userMsg('Add to calendar'); typing(400).then(ok => ok && botMsg('Calendar invites sent to ' + esc(TRAVELLER.email) + ' ✅')); } }];
-  if (s.flight) btns.push({ label: '📄 View e-ticket', keys: ['ticket', 'e ticket', 'eticket', 'e-ticket'], on: () => { userMsg('View e-ticket'); typing(400).then(ok => ok && botMsg('📄 <b>E-ticket_' + (refs.flight || '').replace('PNR ', '') + '.pdf</b><br><span style="color:#667781;font-size:12px">PDF · 1 page · sample document</span>')); } });
-  else btns.push({ label: '📍 Get directions', keys: ['directions', 'map', 'location', 'address'], on: () => { userMsg('Get directions'); typing(400).then(ok => ok && botMsg('📍 <b>' + (s.dining ? s.dining.name : s.hotel.name) + '</b><br><span style="color:#667781;font-size:12px">Map link and address (sample)</span>')); } });
-  btns.push({ label: 'Book something else', keys: ['another trip', 'new trip', 'plan another', 'another', 'something else', 'book more'], on: () => { userMsg('Book something else'); typing(400).then(ok => { if (ok) { botMsg('Sure - what else can I book for you? A trip, a hotel or a table? 🌏'); S.step = 'await_request'; S.sel = {}; S.trip = null; } }); } });
+  const btns = [{ label: '📅 Add to calendar', persist: true, keys: ['calendar', 'add to calendar', 'add', 'cal', 'invite', 'reminder', 'remind me'], on: () => { userMsg('Add to calendar'); typing(400).then(ok => ok && botMsg('Calendar invites sent to ' + esc(TRAVELLER.email) + ' ✅')); } }];
+  if (s.flight) btns.push({ label: '📄 View e-ticket', persist: true, keys: ['ticket', 'e ticket', 'eticket', 'e-ticket', 'view', 'view ticket', 'pdf', 'boarding'], on: () => { userMsg('View e-ticket'); typing(400).then(ok => ok && botMsg('📄 <b>E-ticket_' + (refs.flight || '').replace('PNR ', '') + '.pdf</b><br><span style="color:#667781;font-size:12px">PDF · 1 page · sample document</span>')); } });
+  else btns.push({ label: '📍 Get directions', persist: true, keys: ['directions', 'direction', 'map', 'location', 'address', 'view', 'how to get'], on: () => { userMsg('Get directions'); typing(400).then(ok => ok && botMsg('📍 <b>' + (s.dining ? s.dining.name : s.hotel.name) + '</b><br><span style="color:#667781;font-size:12px">Map link and address (sample)</span>')); } });
+  btns.push({ label: 'Book something else', keys: ['another trip', 'new trip', 'plan another', 'another', 'something else', 'book more', 'else', 'more', 'new booking', 'book again'], on: () => { userMsg('Book something else'); askWhat('Sure - what would you like to book next? 🌏'); } });
   botMsg(html, btns);
   S.step = 'done';
 }
